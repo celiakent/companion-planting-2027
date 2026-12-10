@@ -18,53 +18,18 @@
   <main id="main">
 
     <section class="hero on-blue">
+      <canvas class="cloud cloud-a" data-halftone="cloud" data-seed="4" aria-hidden="true"></canvas>
       <canvas class="cloud cloud-b" data-halftone="cloud" data-seed="9" aria-hidden="true"></canvas>
+      <figure class="hero-art" role="img" aria-label="The Three Sisters growing together in dots: a corn stalk with its tassel and an ear, a bean vine climbing it, and squash leaves, a flower and a pumpkin spreading at its feet">
+        <canvas class="garden" aria-hidden="true"></canvas>
+      </figure>
       <div class="container hero-stage">
-        <p class="hero-kicker enter" style="--e:.1s"><span>Yale Food Systems Symposium</span> <span class="spark" aria-hidden="true"></span> <span>2027</span></p>
-
-        <h1 class="hero-title enter" style="--e:.2s"><span class="w1">Companion</span> <em class="w2">Planting</em></h1>
-
-        <figure class="hero-art">
-          <canvas class="cloud cloud-a" data-halftone="cloud" data-seed="4" aria-hidden="true"></canvas>
-          <div class="painting" role="img" aria-label="A painting of the Three Sisters growing together: a corn stalk with a golden ear and tassel, a bean vine climbing it, and a squash plant with a pumpkin at its feet">
-            <video class="sisters" muted playsinline preload="auto" poster="../assets/img/three-sisters.jpg" data-start="../assets/img/three-sisters-start.jpg" aria-hidden="true">
-              <source src="../assets/video/three-sisters.mp4" type="video/mp4">
-            </video>
-            <script>
-              /* When the animation will play, start from bare soil instead of the grown picture. */
-              (function (v) {
-                if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) v.preload = "none";
-                else v.poster = v.dataset.start;
-              })(document.currentScript.parentNode.querySelector("video"));
-            </script>
-            <svg class="glints" viewBox="0 0 640 760" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-              <defs>
-                <radialGradient id="glint-glow">
-                  <stop offset="0" stop-color="#fffbe9" stop-opacity=".95"/>
-                  <stop offset=".25" stop-color="#fff3c8" stop-opacity=".45"/>
-                  <stop offset="1" stop-color="#fff3c8" stop-opacity="0"/>
-                </radialGradient>
-                <g id="glint">
-                  <circle r="26" fill="url(#glint-glow)"/>
-                  <path d="M0-60 1.5-1.5 60 0 1.5 1.5 0 60-1.5 1.5-60 0-1.5-1.5Z" fill="#fffdf2"/>
-                  <path d="M0-26 1.2-1.2 26 0 1.2 1.2 0 26-1.2 1.2-26 0-1.2-1.2Z" fill="#fffdf2" opacity=".75" transform="rotate(45)"/>
-                  <circle r="3.4" fill="#fff"/>
-                </g>
-              </defs>
-              <g class="constellation">
-                <path pathLength="1" d="M112 198 L160 128 L224 176"/>
-              </g>
-              <g class="glint g1" transform="translate(112 198)"><g class="tw"><use href="#glint" transform="scale(.34)"/></g></g>
-              <g class="glint g2" transform="translate(160 128)"><g class="tw"><use href="#glint" transform="scale(.22)"/></g></g>
-              <g class="glint g3" transform="translate(224 176)"><g class="tw"><use href="#glint" transform="scale(.28)"/></g></g>
-              <g class="glint g4" transform="translate(538 132)"><g class="tw"><use href="#glint" transform="scale(.5)"/></g></g>
-              <g class="glint g5" transform="translate(306 418)"><g class="tw"><use href="#glint" transform="scale(.36)"/></g></g>
-              <g class="glint g6" transform="translate(238 682)"><g class="tw"><use href="#glint" transform="scale(.3)"/></g></g>
-            </svg>
-          </div>
-          <button class="replay" type="button" aria-label="Replay the growing animation"><span aria-hidden="true">↻</span></button>
-        </figure>
+        <div class="hero-words">
+          <h1 class="hero-title enter" style="--e:.1s"><span class="w1">Companion</span> <em class="w2">Planting</em></h1>
+          <p class="hero-sub enter" style="--e:.25s">Yale Food Symposium 2027</p>
+        </div>
       </div>
+      <button class="replay" type="button" aria-label="Grow the plants again"><span aria-hidden="true">↻</span></button>
     </section>
 
     <section class="section" id="theme">
@@ -133,5 +98,6 @@
   <script src="../assets/js/settings.js"></script>
   <script src="../assets/js/site.js"></script>
   <script src="../assets/js/halftone.js"></script>
+  <script src="../assets/js/garden.js"></script>
 </body>
 </html>

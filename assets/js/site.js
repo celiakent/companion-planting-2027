@@ -95,36 +95,4 @@
       el.textContent = "Email address coming soon";
     }
   });
-
-  /* ---- The painted Three Sisters: play once, then glints; Replay restarts ---- */
-  const fig = document.querySelector(".hero-art");
-  const video = fig && fig.querySelector("video.sisters");
-  const replay = fig && fig.querySelector(".replay");
-  if (video) {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const FINAL = "../assets/img/three-sisters.jpg";
-    const showGrown = () => {
-      video.poster = FINAL;
-      fig.classList.remove("is-playing");
-      fig.classList.add("is-grown");
-    };
-    if (reduce) {
-      showGrown();
-      if (replay) replay.hidden = true;
-    } else {
-      const ready = () => { if (replay) replay.classList.add("is-ready"); };
-      video.muted = true;
-      video.addEventListener("timeupdate", () => { if (video.currentTime > 6.9) fig.classList.add("is-grown"); });
-      video.addEventListener("ended", () => { fig.classList.add("is-grown"); ready(); });
-      video.addEventListener("error", () => { showGrown(); ready(); }, true);
-      const start = () => {
-        fig.classList.remove("is-grown");
-        fig.classList.add("is-playing");
-        const p = video.play();
-        if (p && p.catch) p.catch(() => { showGrown(); ready(); });
-      };
-      start();
-      if (replay) replay.addEventListener("click", () => { video.currentTime = 0; start(); });
-    }
-  }
 })();

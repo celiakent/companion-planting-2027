@@ -1,11 +1,12 @@
 // Renders every frame of the Three Sisters painting to JPEGs using headless Google Chrome (macOS path).
-// usage: node render-frames.mjs <outDir> [fps=30] [seconds=7.8]
+// usage: node render-frames.mjs <outDir> [fps=30] [seconds=5.5] [sceneSeconds=7.8]
+// The scene's timings run 7.8 s; the video plays them in `seconds`, so 5.5 runs the scene about 1.4x faster.
 import { spawn } from "node:child_process";
 import { writeFileSync, mkdirSync, rmSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-const [outDir = "frames", fpsArg = "30", secArg = "7.8"] = process.argv.slice(2);
-const fps = +fpsArg, N = Math.round(+secArg * fps) + 1;
+const [outDir = "frames", fpsArg = "30", secArg = "5.5", sceneArg = "7.8"] = process.argv.slice(2);
+const fps = +fpsArg, N = Math.round(+secArg * fps) + 1, speed = +sceneArg / +secArg;
 rmSync(outDir, { recursive: true, force: true }); mkdirSync(outDir, { recursive: true });
 const port = 9600 + Math.floor(Math.random() * 300);
 const profile = mkdtempSync(join(tmpdir(), "sisters-"));
@@ -22,7 +23,7 @@ try {
   await send("Page.navigate", { url: new URL("./render.html", import.meta.url).href });
   await sleep(800);
   for (let i = 0; i < N; i++) {
-    const res = await send("Runtime.evaluate", { expression: `renderFrame(${i / fps}, true, "image/jpeg", 0.96)`, returnByValue: true });
+    const res = await send("Runtime.evaluate", { expression: `renderFrame(${(i / fps) * speed}, true, "image/jpeg", 0.96)`, returnByValue: true });
     if (!res.result?.value) throw new Error("render failed at frame " + i);
     writeFileSync(`${outDir}/f${String(i).padStart(4, "0")}.jpg`, Buffer.from(res.result.value.data.split(",")[1], "base64"));
   }

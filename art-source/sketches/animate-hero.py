@@ -1,6 +1,7 @@
 """Stop-motion homepage scene for the sketch design.
 
-A farmer plants three seeds, a chef waters them, and corn, beans and squash come up together.
+A farmer plants one seed, a chef waters it, and corn, beans and squash all come up out of that one mound,
+the way the Three Sisters are planted together.
 The figures are paper cut-outs pinned at the joints; every frame is redrawn with a fresh hand
 wobble (line boil), and the cream paper behind them is re-cut and nudged each time, so it moves
 like a hand-animated cut-out at 10 frames a second.
@@ -22,8 +23,16 @@ ff = load("furrow", os.path.join(ROOT, "art-source", "furrow", "build-font.py"))
 S, C, L, E, Dot = sk.S, sk.C, sk.L, sk.E, sk.Dot
 
 FPS = 10
-END = 9.6                  # seconds
-RED, CREAM = "#e1261c", "#efe6d3"
+END = 5.0                  # seconds of film
+
+# Everything below is timed in seconds of film, played at about the speed things really move.
+FRAME = 0                  # the film frame being drawn; waves, nods and splashes alternate on it
+LAST = round(END * FPS)    # the last frame, which stays on screen: the waves are timed to end on a cheer
+INK, CREAM = "#00356b", "#efe6d3"   # only for the still picture; on the page the colours come from sketch.css
+# Two tones only. Most shapes are cream paper with an ink outline; "solid" shapes are filled with ink and edged in
+# cream, and lines drawn over them are cream too. The bean leaves, the squash plant, the pumpkin, the seed and the
+# mound are solid, and the corn stays cream, so the three plants are easy to tell apart.
+SOLID = "k"
 LW = 1.9                   # pen width, in scene units
 AMP = 0.8                  # hand wobble, in scene units
 Q = 2                      # coordinates are written at 1/Q unit precision
@@ -45,15 +54,17 @@ def keys(t, ks):
     return ks[-1][1]
 
 class Part:
-    """One cut-out piece: filled shapes (cream with a red outline), lines and dots, in drawing order."""
+    """One cut-out piece: filled shapes (cream with an ink outline, or SOLID ink), lines (ink, or cream over solid
+    shapes) and dots, in drawing order."""
     def __init__(s, name): s.name, s.ops = name, []
-    def fill(s, pts): s.ops.append(("f", list(pts))); return s
-    def line(s, *strokes):
-        for p in strokes: s.ops.append(("l", list(p)))
+    def fill(s, pts, tone=None): s.ops.append(("f", (list(pts), tone))); return s
+    def line(s, *strokes, tone=None):
+        for p in strokes: s.ops.append(("l", (list(p), tone)))
         return s
     def dot(s, x, y, r=1.6): s.ops.append(("d", (x, y, r))); return s
-    def put(s, items, deg=0, to=(0, 0), pivot=(0, 0), scale=1, mirror=False, fill=()):
-        """Rotate items (clockwise, degrees) about pivot, move pivot to `to`. Indices in `fill` become filled shapes."""
+    def put(s, items, deg=0, to=(0, 0), pivot=(0, 0), scale=1, mirror=False, fill=(), tone=None, cream=()):
+        """Rotate items (clockwise, degrees) about pivot, move pivot to `to`. Indices in `fill` become filled shapes,
+        styled `tone` (SOLID or None, or a list in the same order as `fill`). Line indices in `cream` are drawn cream."""
         def tf(x, y):
             x, y = (x - pivot[0]) * scale, (y - pivot[1]) * scale
             if mirror: x = -x
@@ -63,7 +74,8 @@ class Part:
                 x, y = tf(it.x, it.y); s.dot(x, y, it.r * max(scale, .8))
             else:
                 pts = [tf(x, y) for x, y in it]
-                (s.fill if k in fill else s.line)(pts)
+                if k in fill: s.fill(pts, tone[list(fill).index(k)] if isinstance(tone, (list, tuple)) else tone)
+                else: s.line(pts, tone=SOLID if k in cream else None)
         return s
 
 # ---------------------------------------------------------------- the farmer (faces right)
@@ -111,7 +123,7 @@ def farmer(x, bend=0, head=0, armF=0, armB=0, legs=(0, 0), smile=0, seed=None):
     sF = add(hip, rot((20, -56), bend))
     p.put(arm_items(), -armF, sF, fill=(0, 1))                                # front arm
     hand = add(sF, rot((0, 52), -armF))
-    if seed: p.put(SEEDS[seed], 0, add(hand, (2, 5)), fill=(0,))
+    if seed: p.put(SEEDS[seed], 0, add(hand, (2, 5)), fill=(0,), tone=SOLID)
     return p, hand
 
 # ---------------------------------------------------------------- the chef (faces left)
@@ -159,7 +171,8 @@ SEEDS = {
     "bean": [C((-4, -1), (-1, -2.6), (4, -1.4), (3.2, 2), (-1, 1.4), (-4, 2))],
     "squash": [C((0, -2.6), (4.6, 0), (0, 2.6), (-4.6, 0)), S((-2.6, 0), (2.6, 0))],
 }
-SPOTS = [("bean", -40), ("corn", 0), ("squash", 42)]
+SPOT = 0           # the one mound: corn in the middle, the bean on its left, the squash on its right
+SEED = "squash"    # the shape of the seed the farmer plants
 
 def blade(base, side, length, lift, droop, width=7):
     """A corn leaf: a long blade that arches out from the stalk and droops at the tip."""
@@ -177,7 +190,7 @@ EAR = [S((0, 0), (9, -10), (12, -26), (9, -38)),                                
 POD = [C((0, 0), (3.5, 9), (4.5, 20), (2.5, 31), (-0.5, 32), (0.5, 20), (-1, 9)), L((0, 0), (0, -4))]
 
 def corn(t):
-    g = clamp((t - 6.3) / 2.4)
+    g = clamp((t - GROW) / 1.9)
     p = Part("corn")
     if g <= 0: return p, 0
     if g < 0.12:
@@ -201,7 +214,7 @@ def corn(t):
             p.line(S((0, -H), add((0, -H), rot((0, -9 * tas), a * 0.7)), tip))
     ear = clamp((g - 0.66) / 0.28)
     if ear > 0:
-        p.put(EAR, 30, (4, -104), scale=0.5 + 0.5 * ear, fill=(0, 1))
+        p.put(EAR, 30, (4, -104), scale=0.5 + 0.5 * ear, fill=(0, 1), tone=(None, SOLID), cream=(2, 3, 4, 5, 6))
     return p, H
 
 def bean_leaf(at, side, k):
@@ -210,15 +223,15 @@ def bean_leaf(at, side, k):
              (x + side * 14 * k, y + 7 * k), (x + side * 5 * k, y + 6 * k))
 
 def beans(t, H):
-    g = clamp((t - 6.4) / 2.4)
+    g = clamp((t - GROW - 0.1) / 1.8)
     back, front = Part("bean-back"), Part("bean")
-    x0 = SPOTS[0][1]
+    x0 = SPOT - 8
     if g <= 0: return back, front
     if g < 0.14:
         u = ease(g / 0.14)
         front.line(S((x0, 0), (x0 - 1, -9 * u), (x0 + 3, -14 * u), (x0 + 7, -12 * u)))
         if u > 0.6:
-            front.fill(bean_leaf((x0 + 3, -14), -1, 0.4)).fill(bean_leaf((x0 + 4, -14), 1, 0.4))
+            front.fill(bean_leaf((x0 + 3, -14), -1, 0.4), SOLID).fill(bean_leaf((x0 + 4, -14), 1, 0.4), SOLID)
         return back, front
     Hv = min(max(H - 10, 30), 30 + 250 * grow((g - 0.14) / 0.86, 1.4))
     def vx(s): return 11 * math.sin(s * 0.07 + 1.2)
@@ -242,14 +255,14 @@ def beans(t, H):
         age = clamp((Hv - s) / 40)
         q = pts[min(len(pts) - 1, s // 4)]
         front.line(L(q, (q[0] + side * 4, q[1] - 3)))
-        front.fill(bean_leaf((q[0] + side * 4, q[1] - 3), side, 1.1 * age))
+        front.fill(bean_leaf((q[0] + side * 4, q[1] - 3), side, 1.1 * age), SOLID)
     pod = clamp((g - 0.74) / 0.22)
     if pod > 0:
         for s, side in ((132, -1), (196, 1)):
             if s < Hv - 10:
                 q = pts[s // 4]
                 k = 0.4 + 0.6 * pod
-                front.put(POD, -18 * side, (q[0] + side * 2, q[1]), scale=k, mirror=side < 0, fill=(0,))
+                front.put(POD, -18 * side, (q[0] + side * 2, q[1]), scale=k, mirror=side < 0, fill=(0,), tone=SOLID)
     return back, front
 
 def squash_leaf(cx, cy, R):
@@ -262,15 +275,15 @@ def squash_leaf(cx, cy, R):
     return pts, veins
 
 def squash(t):
-    g = clamp((t - 6.3) / 2.5)
+    g = clamp((t - GROW) / 1.9)
     p = Part("squash")
-    x0 = SPOTS[2][1]
+    x0 = SPOT + 10
     if g <= 0: return p
     if g < 0.13:
         u = ease(g / 0.13)
         p.line(L((x0, 0), (x0, -9 * u)))
         if u > 0.3:
-            p.fill(E(x0 - 6 * u, -11 * u, 6 * u, 3.4 * u, rot=-28)).fill(E(x0 + 6 * u, -11 * u, 6 * u, 3.4 * u, rot=28))
+            p.fill(E(x0 - 6 * u, -11 * u, 6 * u, 3.4 * u, rot=-28), SOLID).fill(E(x0 + 6 * u, -11 * u, 6 * u, 3.4 * u, rot=28), SOLID)
         return p
     u = (g - 0.13) / 0.87
     run = 100 * grow(u, 1.4)
@@ -287,73 +300,74 @@ def squash(t):
         top = (bx + 2, -h * k)
         p.line(S((bx, -1), (bx - 3, -h * k * 0.5), top))
         pts, veins = squash_leaf(top[0], top[1] - R * k * 0.55, R * k)
-        p.fill(pts).line(*veins)
+        p.fill(pts, SOLID).line(*veins, tone=SOLID)
     fl = clamp((u - 0.55) / 0.25)
     if 0 < fl and u < 0.9:
         fx, fy = x0 + 64, -10
-        p.fill(C((fx, fy), (fx + 9 * fl, fy - 10 * fl), (fx + 2 * fl, fy - 14 * fl), (fx - 6 * fl, fy - 12 * fl)))
-    pk = clamp((t - 8.0) / 1.0)
+        p.fill(C((fx, fy), (fx + 9 * fl, fy - 10 * fl), (fx + 2 * fl, fy - 14 * fl), (fx - 6 * fl, fy - 12 * fl)), SOLID)
+    pk = clamp((t - GROW - 1.3) / 0.6)
     if pk > 0:
         k = grow(pk, 2)
         rx, ry, cx = 26 * k, 19 * k, x0 + 62
         cy = -ry
-        p.fill(E(cx, cy, rx, ry))
+        p.fill(E(cx, cy, rx, ry), SOLID)
         p.line(S((cx, cy - ry), (cx - rx * 0.42, cy), (cx, cy + ry)), S((cx, cy - ry), (cx + rx * 0.42, cy), (cx, cy + ry)),
                S((cx - rx * 0.5, cy - ry * 0.9), (cx - rx * 0.92, cy), (cx - rx * 0.5, cy + ry * 0.9)),
-               S((cx + rx * 0.5, cy - ry * 0.9), (cx + rx * 0.92, cy), (cx + rx * 0.5, cy + ry * 0.9)),
-               S((cx - 1, cy - ry), (cx - 2, cy - ry - 6 * k), (cx + 2, cy - ry - 10 * k)))
+               S((cx + rx * 0.5, cy - ry * 0.9), (cx + rx * 0.92, cy), (cx + rx * 0.5, cy + ry * 0.9)), tone=SOLID)
+        p.line(S((cx - 1, cy - ry), (cx - 2, cy - ry - 6 * k), (cx + 2, cy - ry - 10 * k)))
     return p
 
 # ---------------------------------------------------------------- the story
-PLANT_T = [0.9, 2.1, 3.3]          # each planting takes 0.9 s
+# 0.1  the farmer walks in             0.5  plants the seed (0.9 s)        1.4  steps back
+# 1.1  the chef walks in               1.7  waters the mound (1.3 s)       3.0  steps back
+# 2.6  corn, beans and squash come up out of the mound, all grown by 4.5
+# 4.4  everybody cheers, until the end at 5.0
+PLANT_T = 0.5                      # the planting starts
+GROW = 2.6                         # the shoots come up
 REACH = 62                         # the farmer stands this far left of the hole
 
 def farmer_pose(t):
-    f = round(t * FPS)
+    f = FRAME
     walk = [(16, -12), (5, -4), (-12, 16), (-4, 5)]
     def stepping(t0, t1, x0, x1, back=False):
         k = int(round((t - t0) * FPS))
         lf, lb = walk[k % 4]
         if back: lf, lb = -lf, -lb
         return dict(x=lerp(x0, x1, (t - t0) / (t1 - t0)), legs=(lf, lb), armF=-lf * 0.8, armB=-lb * 0.8)
-    xs = [-165] + [x - REACH for _, x in SPOTS]
-    walks = [(0.3, 0.9, xs[0], xs[1]), (1.8, 2.1, xs[1], xs[2]), (3.0, 3.3, xs[2], xs[3])]
-    for t0, t1, a, b in walks:
-        if t0 <= t < t1: return stepping(t0, t1, a, b)
-    if 4.2 <= t < 4.9: return stepping(4.2, 4.9, xs[3], -140, back=True)
-    for k, t0 in enumerate(PLANT_T):
-        u = t - t0
-        if 0 <= u < 0.9:
-            bend = keys(u, [(0, 0), (0.3, 34), (0.6, 34), (0.9, 0)])
-            armF = keys(u, [(0, 0), (0.3, 24), (0.5, 24), (0.55, 34), (0.6, 24), (0.9, 0)])
-            seed = SPOTS[k][0] if 0.15 <= u < 0.3 else None
-            return dict(x=xs[k + 1], bend=bend, armF=armF, head=8 if u < 0.7 else 0, seed=seed, armB=-6)
-    if t < 0.3: return dict(x=xs[0])
-    if t < 4.2: return dict(x=xs[3])
+    x = SPOT - REACH
+    if t < 0.1: return dict(x=-125)
+    if t < PLANT_T: return stepping(0.1, PLANT_T, -125, x)
+    u = t - PLANT_T
+    if u < 0.9:
+        bend = keys(u, [(0, 0), (0.3, 34), (0.6, 34), (0.9, 0)])
+        armF = keys(u, [(0, 0), (0.3, 24), (0.5, 24), (0.55, 34), (0.6, 24), (0.9, 0)])
+        seed = SEED if 0.15 <= u < 0.3 else None
+        return dict(x=x, bend=bend, armF=armF, head=8 if u < 0.7 else 0, seed=seed, armB=-6)
+    if t < 2.0: return stepping(1.4, 2.0, x, -140, back=True)
     # watching the water, then leaning back as the plants shoot up, then cheering
-    if t < 6.4: return dict(x=-140, head=-4 if f % 6 < 3 else 0)
-    if t < 8.8: return dict(x=-140, bend=keys(t, [(6.4, 0), (6.8, -9)]), head=keys(t, [(6.4, 0), (7.4, -12)]), smile=1 if t > 7.6 else 0)
-    wave = 168 if (f // 2) % 2 else 146
-    return dict(x=-140, bend=-6, head=-12, armF=wave, armB=-20, smile=1, legs=(6, -6) if (f // 2) % 2 else (0, 0))
+    if t < 2.7: return dict(x=-140, head=-4 if f % 6 < 3 else 0)
+    if t < 4.4: return dict(x=-140, bend=keys(t, [(2.7, 0), (3.1, -9)]), head=keys(t, [(2.7, 0), (3.6, -12)]), smile=1 if t > 3.8 else 0)
+    wave = 168 if ((LAST - f) // 2) % 2 else 146
+    return dict(x=-140, bend=-6, head=-12, armF=wave, armB=-20, smile=1, legs=(6, -6) if ((LAST - f) // 2) % 2 else (0, 0))
 
 def chef_pose(t):
-    f = round(t * FPS)
+    f = FRAME
     walk = [(14, -10), (4, -3), (-10, 14), (-3, 4)]
     def stepping(t0, t1, x0, x1, back=False):
         k = int(round((t - t0) * FPS))
         lf, lb = walk[k % 4]
         if back: lf, lb = -lf, -lb
         return dict(x=lerp(x0, x1, (t - t0) / (t1 - t0)), legs=(lf, lb), armB=-lb * 0.7, armF=4)
-    if t < 4.2: return dict(x=185, armF=4, head=keys(t, [(0, 0), (0.6, 0), (0.9, 4)]))
-    if t < 4.8: return stepping(4.2, 4.8, 185, 142)
-    if t < 6.3:
-        armF = keys(t, [(4.8, 4), (5.1, 58), (6.0, 58), (6.3, 6)])
-        tilt = keys(t, [(4.8, 0), (5.1, 46), (6.0, 46), (6.3, 0)]) + (5 if 5.1 < t < 6.0 and f % 2 else 0)
+    if t < 1.1: return dict(x=185, armF=4, head=keys(t, [(0, 0), (0.5, 0), (0.8, 4)]))
+    if t < 1.7: return stepping(1.1, 1.7, 185, 142)
+    if t < 3.0:
+        armF = keys(t, [(1.7, 4), (2.0, 58), (2.7, 58), (3.0, 6)])
+        tilt = keys(t, [(1.7, 0), (2.0, 46), (2.7, 46), (3.0, 0)]) + (5 if 2.0 < t < 2.7 and f % 2 else 0)
         return dict(x=142, armF=armF, tilt=tilt, armB=-10, head=6)
-    if t < 6.9: return stepping(6.3, 6.9, 142, 190, back=True)
-    if t < 8.8: return dict(x=190, bend=keys(t, [(6.9, 0), (7.3, -8)]), head=keys(t, [(6.9, 0), (7.6, -12)]), armF=6, smile=1 if t > 7.7 else 0)
-    wave = -166 if (f // 2) % 2 else -146
-    return dict(x=190, bend=-5, head=-12, armB=wave, armF=26, smile=1, tilt=-10, legs=(-6, 6) if (f // 2) % 2 else (0, 0))
+    if t < 3.6: return stepping(3.0, 3.6, 142, 190, back=True)
+    if t < 4.4: return dict(x=190, bend=keys(t, [(3.6, 0), (4.0, -8)]), head=keys(t, [(3.6, 0), (4.2, -12)]), armF=6, smile=1 if t > 3.9 else 0)
+    wave = -166 if ((LAST - f) // 2) % 2 else -146
+    return dict(x=190, bend=-5, head=-12, armB=wave, armF=26, smile=1, tilt=-10, legs=(-6, 6) if ((LAST - f) // 2) % 2 else (0, 0))
 
 def ground(t):
     p = Part("ground")
@@ -361,51 +375,47 @@ def ground(t):
     for x in (-184, -112, 132, 232):
         p.line(L((x - 4, -1), (x - 6, -7)), L((x, -1), (x, -9)), L((x + 4, -1), (x + 7, -6)))
     p.line(L((-150, 7), (-146, 7)), L((-60, 6), (-55, 6)), L((70, 7), (75, 7)), L((180, 6), (186, 6)))
-    for k, (name, x) in enumerate(SPOTS):
-        landed = PLANT_T[k] + 0.5
-        if t < landed:
-            p.fill(E(x, 1.5, 7, 2.6))
-        else:
-            p.fill(L((x - 14, 0), (x - 8, -5.5), (x + 8, -5.5), (x + 14, 0), (x - 14, 0)))
-            u = t - landed
-            if u < 0.25:                                            # a few specks of soil fly up
-                for a, d in ((-60, 1), (-25, 1.2), (30, 1.1), (65, .9)):
-                    q = add((x, -6), rot((0, -(6 + 14 * u * 10) * d), a))
-                    p.dot(q[0], q[1], 1.3)
+    x, landed = SPOT, PLANT_T + 0.5
+    if t < landed:                                                  # the hole
+        p.fill(E(x, 1.5, 8, 2.8), SOLID)
+    else:                                                           # the seed is covered over with a mound
+        p.fill(L((x - 18, 0), (x - 10, -6.5), (x + 10, -6.5), (x + 18, 0), (x - 18, 0)), SOLID)
+        u = t - landed
+        if u < 0.25:                                                # a few specks of soil fly up
+            for a, d in ((-60, 1), (-25, 1.2), (30, 1.1), (65, .9)):
+                q = add((x, -7), rot((0, -(6 + 14 * u * 10) * d), a))
+                p.dot(q[0], q[1], 1.3)
     return p
 
 def falling_seed(t):
     p = Part("seed")
-    for k, t0 in enumerate(PLANT_T):
-        u = t - t0
-        if 0.3 <= u < 0.5:
-            pose = farmer_pose(t0 + 0.3)
-            _, hand = farmer(**pose)
-            x = SPOTS[k][1]
-            y = lerp(hand[1] + 5, -2, ((u - 0.3) / 0.2) ** 1.6)
-            p.put(SEEDS[SPOTS[k][0]], (u * 300) % 360, (lerp(hand[0] + 2, x, (u - 0.3) / 0.2), y), fill=(0,))
+    u = t - PLANT_T
+    if 0.3 <= u < 0.5:
+        _, hand = farmer(**farmer_pose(PLANT_T + 0.3))
+        y = lerp(hand[1] + 5, -2, ((u - 0.3) / 0.2) ** 1.6)
+        p.put(SEEDS[SEED], (u * 300) % 360, (lerp(hand[0] + 2, SPOT, (u - 0.3) / 0.2), y), fill=(0,), tone=SOLID)
     return p
 
 def water(t):
     p = Part("water")
     rnd = random.Random(5)
-    targets = [rnd.choice([42, 0, -40]) + rnd.uniform(-9, 9) for _ in range(20)]
-    for k in range(20):
-        tb = 5.05 + k * 0.045
+    targets = [SPOT + rnd.uniform(-13, 13) for _ in range(16)]
+    for k in range(16):
+        tb = 1.95 + k * 0.045
         a = t - tb
-        if a < 0 or a >= 0.4 or t >= 6.1: continue
+        if a < 0 or a >= 0.4 or t >= 2.8: continue
         _, rose = chef(**chef_pose(tb))
         def pos(u):
             return (lerp(rose[0], targets[k], u), lerp(rose[1], -3, u) - 70 * u * (1 - u))
         u = a / 0.4
         q0, q1 = pos(max(0, u - 0.09)), pos(u)
         p.line(L(q0, q1))
-    if 5.4 <= t < 6.4:                                              # splashes on the soil
-        for name, x in SPOTS:
-            if round(t * FPS) % 2:
-                p.line(L((x - 12, -7), (x - 16, -12)), L((x + 12, -7), (x + 16, -12)))
-            else:
-                p.line(L((x - 8, -9), (x - 10, -15)), L((x + 8, -9), (x + 10, -15)))
+    if 2.3 <= t < 3.0:                                              # splashes on the mound
+        x = SPOT
+        if FRAME % 2:
+            p.line(L((x - 14, -7), (x - 19, -12)), L((x + 14, -7), (x + 19, -12)))
+        else:
+            p.line(L((x - 9, -9), (x - 11, -15)), L((x + 9, -9), (x + 11, -15)))
     return p
 
 def scene(t):
@@ -432,10 +442,10 @@ def wob(pts, seed, closed):
     return w
 
 def render_part(p, boil):
-    out, lines = [], []
+    out, lines, run = [], [], [None]
     base = sum(map(ord, p.name)) * 31
     def flush():
-        if lines: out.append(f'<path class="l" d="{"".join(lines)}"/>'); lines.clear()
+        if lines: out.append(f'<path class="l{" " + run[0] if run[0] else ""}" d="{"".join(lines)}"/>'); lines.clear()
     wobbled = []
     for k, (kind, data) in enumerate(p.ops):
         seed = base + k * 101 + boil * 7919
@@ -444,9 +454,13 @@ def render_part(p, boil):
             flush(); out.append(f'<circle class="d" cx="{round(x * Q)}" cy="{round(y * Q)}" r="{round(r * Q * 1.1)}"/>')
             wobbled.append(("d", data))
         elif kind == "f":
-            w = wob(data, seed, True); flush(); out.append(f'<path class="f" d="{enc(w, True)}"/>'); wobbled.append(("f", w))
+            pts, tone = data
+            w = wob(pts, seed, True); flush(); out.append(f'<path class="f{" " + tone if tone else ""}" d="{enc(w, True)}"/>')
+            wobbled.append(("f", w))
         else:
-            w = wob(data, seed, False); lines.append(enc(w, False)); wobbled.append(("l", w))
+            pts, tone = data
+            if tone != run[0]: flush(); run[0] = tone
+            w = wob(pts, seed, False); lines.append(enc(w, False)); wobbled.append(("l", w))
     flush()
     return "".join(out), wobbled
 
@@ -485,8 +499,9 @@ def main():
         return index[s]
     n = int(round(END * FPS)) + 1
     bounds = [1e9, 1e9, -1e9, -1e9]
+    global FRAME
     for f in range(n):
-        t = f / FPS
+        FRAME, t = f, f / FPS
         boil = f // 2                     # lines are redrawn every second frame, like animating "on twos"
         parts = scene(t)
         rendered = [render_part(p, boil + k) for k, p in enumerate(parts)]
@@ -511,8 +526,9 @@ def main():
           "window.SKETCH_HERO = " + json.dumps(data, separators=(",", ":")) + ";\n")
     out_js = os.path.join(ROOT, "assets", "js", "sketch-hero-frames.js")
     open(out_js, "w").write(js)
-    style = (f"<style>.p{{fill:{CREAM}}}.f{{fill:{CREAM};stroke:{RED}}}.l{{fill:none;stroke:{RED}}}.d{{fill:{RED}}}"
-             f".f,.l{{stroke-width:{LW * Q};stroke-linecap:round;stroke-linejoin:round}}</style>")
+    style = (f"<style>.p{{fill:{CREAM}}}.f{{fill:{CREAM};stroke:{INK}}}.l{{fill:none;stroke:{INK}}}.d{{fill:{INK}}}"
+             + f".f.{SOLID}{{fill:{INK};stroke:{CREAM};stroke-width:{1.2 * Q}}}.l.{SOLID}{{stroke:{CREAM};stroke-width:{1.3 * Q}}}"
+             + f".f,.l{{stroke-width:{LW * Q};stroke-linecap:round;stroke-linejoin:round}}</style>")
     last = "".join(table[i] for i in frames[-1])
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{data["viewBox"]}">{style}{last}</svg>\n'
     open(os.path.join(ROOT, "assets", "img", "sketch", "hero-scene.svg"), "w").write(svg)

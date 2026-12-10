@@ -1,0 +1,354 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Farm from above</title>
+<style>html,body{margin:0;background:#000}canvas{display:block;max-width:100%}</style></head>
+<body><canvas id="c" width="2000" height="1250"></canvas>
+<script>
+/* Rows of collards, cavolo nero, curly kale and cabbage seen from straight above, painted leaf by leaf
+   to read like a drone photo. Open this file in Chrome; the canvas is the picture (right-click to save it). */
+(function () {
+  "use strict";
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const c = document.getElementById("c"), W = c.width, H = c.height, main = c.getContext("2d", { willReadFrequently: true });
+  const r = rng(2027);
+  const rr = (a, b) => a + (b - a) * r();
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const mixc = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+  const css = (v, a) => `rgba(${v[0] | 0},${v[1] | 0},${v[2] | 0},${a == null ? 1 : a})`;
+
+  // ---- smooth value noise
+  function makeNoise(seed) {
+    const R = rng(seed), val = new Float32Array(256), perm = new Uint8Array(512);
+    const p = [...Array(256).keys()];
+    for (let i = 255; i > 0; i--) { const j = (R() * (i + 1)) | 0; [p[i], p[j]] = [p[j], p[i]]; }
+    for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+    for (let i = 0; i < 256; i++) val[i] = R();
+    const h = (i, j) => val[perm[(perm[i & 255] + j) & 255]];
+    return (x, y) => {
+      const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+      const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+      return lerp(lerp(h(xi, yi), h(xi + 1, yi), u), lerp(h(xi, yi + 1), h(xi + 1, yi + 1), u), v);
+    };
+  }
+  const nA = makeNoise(11), nB = makeNoise(23), nC = makeNoise(37);
+  const fbm = (n, x, y, oct) => { let s = 0, a = 0.5, f = 1, t = 0; for (let i = 0; i < oct; i++) { s += a * n(x * f, y * f); t += a; a *= 0.5; f *= 2.03; } return s / t; };
+
+  // ---- the field: rows run left to right, tilted a little, with a slow wave
+  const A = -0.022, CA = Math.cos(A), SA = Math.sin(A), CX = W / 2, CY = H / 2;
+  const wave = (u) => 5 * Math.sin(u * 0.0023 + 1);
+  const toCanvas = (u, v) => { const vw = v + wave(u) - CY; return [CX + u * CA - vw * SA, CY + u * SA + vw * CA]; };
+  const toField = (x, y) => { const dx = x - CX, dy = y - CY; const u = dx * CA + dy * SA; return [u, -dx * SA + dy * CA + CY - wave(u)]; };
+
+  // bands from top to bottom, in field units (v); the gaps between bands are straw-covered paths
+  const BANDS = [
+    { crop: "collard", v0: -70, v1: 150, rows: 2, gap: 104 },
+    { crop: "lacinato", v0: 226, v1: 408, rows: 2, gap: 76, miss: 0.16 },
+    { crop: "kale", v0: 428, v1: 1006, rows: 5, gap: 92, miss: 0.05 },
+    { crop: "cabbage", v0: 1086, v1: 1330, rows: 2, gap: 112 },
+  ];
+  for (const b of BANDS) b.pitch = (b.v1 - b.v0) / b.rows;
+  const PATHS = [];
+  for (let i = 0; i + 1 < BANDS.length; i++) PATHS.push({ v0: BANDS[i].v1, v1: BANDS[i + 1].v0 });
+
+  // ---- 1. soil, pixel by pixel
+  const DAMP = [86, 54, 34], SOIL = [132, 86, 54], DRY = [172, 124, 82], DUST = [198, 158, 112];
+  const img = main.createImageData(W, H), d = img.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const [u, v] = toField(x, y);
+    const big = fbm(nA, x * 0.0032, y * 0.0032, 4);              // drier and damper patches
+    const clod = fbm(nB, x * 0.045, y * 0.045, 3);               // clods and crumbs
+    let col = big < 0.5 ? mixc(DAMP, SOIL, smooth(0.25, 0.5, big)) : mixc(SOIL, DRY, smooth(0.5, 0.72, big));
+    let shade = (clod - 0.5) * 0.34;
+    let dust = 0;
+    const band = BANDS.find((b) => v >= b.v0 && v < b.v1);
+    if (band) {
+      // furrows between the rows of a bed: darker in the trough, lighter on the ridge
+      const k = (v - band.v0) / band.pitch, f = k - Math.floor(k);
+      const trough = Math.abs(f - 0.5) * 2;                           // 1 between rows, 0 on the row
+      shade -= 0.16 * smooth(0.55, 1, trough);
+      shade += 0.06 * smooth(0.2, 0.5, 1 - trough) * Math.sin(f * Math.PI * 2 + 0.6);
+    } else {
+      // paths: trodden flat and paler, with a tractor's tread marks
+      const p = PATHS.find((q) => v >= q.v0 && v < q.v1);
+      if (p) {
+        const mid = (p.v0 + p.v1) / 2, half = (p.v1 - p.v0) / 2, off = (v - mid) / half;
+        dust = 0.35 + 0.25 * fbm(nC, x * 0.01, y * 0.01, 2);
+        for (const tc of [-0.5, 0.5]) {
+          const dt = Math.abs(off - tc);
+          if (dt < 0.28) {
+            const bar = Math.sin((u + Math.abs(off - tc) * 40) * 0.42);
+            shade -= 0.12 * smooth(0.28, 0.12, dt) * (bar > 0.2 ? 1 : 0.2);
+          }
+        }
+        shade -= 0.08 * smooth(0.6, 1, Math.abs(off));            // the path edges dip into the beds
+      }
+    }
+    col = mixc(col, DUST, clamp(dust * (0.6 + big * 0.6)));
+    const s = 1 + shade + (r() - 0.5) * 0.08;
+    const i = (y * W + x) * 4;
+    d[i] = col[0] * s; d[i + 1] = col[1] * s; d[i + 2] = col[2] * s; d[i + 3] = 255;
+  }
+  main.putImageData(img, 0, 0);
+
+  // pebbles and crumbs
+  for (let i = 0; i < 26000; i++) {
+    const x = r() * W, y = r() * H, light = r() < 0.55;
+    main.fillStyle = light ? css(DUST, rr(0.15, 0.45)) : css([52, 32, 20], rr(0.2, 0.5));
+    main.beginPath(); main.arc(x, y, rr(0.6, 2.2), 0, Math.PI * 2); main.fill();
+  }
+
+  // straw mulch: thick on the paths, a scatter in the furrows
+  function straw(n, where) {
+    for (let i = 0; i < n; i++) {
+      const [u, v] = where();
+      const [x, y] = toCanvas(u, v);
+      const a = A + (r() < 0.7 ? rr(-0.5, 0.5) : rr(0, Math.PI)), len = rr(8, 34);
+      const tone = mixc([214, 186, 128], [150, 118, 72], r());
+      main.strokeStyle = css(tone, rr(0.45, 0.9)); main.lineWidth = rr(0.7, 1.7);
+      main.beginPath(); main.moveTo(x, y);
+      main.quadraticCurveTo(x + Math.cos(a) * len * 0.5 + rr(-2, 2), y + Math.sin(a) * len * 0.5 + rr(-2, 2), x + Math.cos(a) * len, y + Math.sin(a) * len);
+      main.stroke();
+    }
+  }
+  for (const p of PATHS) {
+    const area = (p.v1 - p.v0) * W;
+    straw(area / 28, () => [rr(-W * 0.6, W * 0.6), lerp(p.v0 - 6, p.v1 + 6, Math.pow(r(), 1) )]);
+  }
+  for (const b of BANDS) for (let k = 0; k <= b.rows; k++) {
+    const vv = b.v0 + k * b.pitch;
+    straw(W / 9, () => [rr(-W * 0.6, W * 0.6), vv + (r() - 0.5) * b.pitch * 0.5]);
+  }
+
+  // little weeds in the furrows and along the paths
+  function weed(x, y, s) {
+    const g = mixc([70, 116, 44], [132, 170, 70], r());
+    for (let k = 0; k < 5; k++) {
+      const a = r() * Math.PI * 2, l = s * rr(0.6, 1.2);
+      main.fillStyle = css(mixc(g, [30, 60, 24], r() * 0.4));
+      main.beginPath(); main.ellipse(x + Math.cos(a) * l * 0.5, y + Math.sin(a) * l * 0.5, l * 0.55, l * 0.22, a, 0, Math.PI * 2); main.fill();
+    }
+  }
+  for (let i = 0; i < 1600; i++) {
+    const b = BANDS[(r() * BANDS.length) | 0];
+    const vv = b.v0 + Math.round(r() * b.rows) * b.pitch + (r() - 0.5) * 30;
+    const [x, y] = toCanvas(rr(-W * 0.6, W * 0.6), vv);
+    weed(x, y, rr(2.5, 6.5));
+  }
+
+  // ---- 2. the plants
+  const P = (x, y, a, d) => [x + Math.cos(a) * d, y + Math.sin(a) * d];
+  // light comes from the top left
+  const LX = -0.62, LY = -0.78;
+  function litGradient(ctx, x, y, a, w, dark, mid, light) {
+    // across the leaf: the side facing the sun is lighter
+    const nx = Math.cos(a + Math.PI / 2), ny = Math.sin(a + Math.PI / 2);
+    const facing = nx * LX + ny * LY;
+    const s = facing >= 0 ? 1 : -1;
+    const g = ctx.createLinearGradient(x - nx * w * s, y - ny * w * s, x + nx * w * s, y + ny * w * s);
+    g.addColorStop(0, css(dark)); g.addColorStop(0.55, css(mid)); g.addColorStop(1, css(light));
+    return g;
+  }
+  function blob(ctx, x, y, rad, dark, mid, light) {
+    const g = ctx.createRadialGradient(x + LX * rad * 0.45, y + LY * rad * 0.45, rad * 0.05, x, y, rad);
+    g.addColorStop(0, css(light)); g.addColorStop(0.55, css(mid)); g.addColorStop(1, css(dark));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+  }
+  function leafPath(ctx, x, y, a, len, w, widest, bend, wob) {
+    // a leaf from (x, y) outwards along angle a; `widest` is where it's widest (0..1)
+    const n = 18, L = [], R = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, along = t * len;
+      const prof = t < widest ? Math.sin((t / widest) * Math.PI / 2) : Math.cos(((t - widest) / (1 - widest)) * Math.PI / 2);
+      const hw = w * Math.pow(Math.max(prof, 0), 0.8) * (1 + wob * (Math.sin(t * 23 + a * 7) * 0.5 + Math.sin(t * 41 + a) * 0.3));
+      const b = bend * t * t;
+      const cx = x + Math.cos(a + b) * along, cy = y + Math.sin(a + b) * along;
+      const nx = Math.cos(a + b + Math.PI / 2), ny = Math.sin(a + b + Math.PI / 2);
+      L.push([cx + nx * hw, cy + ny * hw]); R.push([cx - nx * hw, cy - ny * hw]);
+    }
+    ctx.beginPath(); ctx.moveTo(L[0][0], L[0][1]);
+    for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+    for (let i = R.length - 1; i >= 0; i--) ctx.lineTo(R[i][0], R[i][1]);
+    ctx.closePath();
+  }
+
+  // every leaf and curl casts a soft shadow on whatever is under it
+  const shade = (ctx, R, k) => { ctx.shadowColor = "rgba(6,16,8,0.5)"; ctx.shadowBlur = R * 0.07 * k; ctx.shadowOffsetX = -LX * R * 0.03 * k; ctx.shadowOffsetY = -LY * R * 0.03 * k; };
+  const noShade = (ctx) => { ctx.shadowColor = "rgba(0,0,0,0)"; ctx.shadowBlur = 0; ctx.shadowOffsetX = ctx.shadowOffsetY = 0; };
+  const angles = (n, rot, jit) => { const out = []; for (let i = 0; i < n; i++) out.push(rot + (i / n) * Math.PI * 2 + rr(-jit, jit)); return out; };
+
+  // curly kale: a frothy mound of tight curls
+  function kale(ctx, x, y, R, rot, tint) {
+    const DK = mixc([24, 56, 22], tint, 0.25), MD = mixc([58, 116, 40], tint, 0.3), LT = mixc([122, 178, 76], tint, 0.25);
+    // each leaf is a rounded, ruffled lobe, widest out at its tip
+    const leaves = angles(8 + ((r() * 4) | 0), rot, 0.35).map((a) => ({ a, len: R * rr(0.62, 1.04), w: R * rr(0.3, 0.42), tone: rr(-1, 1) }));
+    const curls = [];
+    for (const L of leaves) {
+      const count = Math.round(170 * L.len / R);
+      for (let k = 0; k < count; k++) {
+        const ang = r() * Math.PI * 2, rad = Math.sqrt(r());
+        const along = L.len * (0.56 + Math.cos(ang) * rad * 0.44), across = Math.sin(ang) * rad * L.w * (0.55 + 0.45 * along / L.len);
+        const t = along / L.len;
+        const [px, py] = P(x, y, L.a, along);
+        curls.push({ x: px + Math.cos(L.a + Math.PI / 2) * across, y: py + Math.sin(L.a + Math.PI / 2) * across, t, tone: L.tone, rad: R * rr(0.028, 0.06) * (1.15 - 0.4 * t) });
+      }
+    }
+    for (let k = 0; k < 160; k++) { const a = r() * Math.PI * 2, dd = R * 0.34 * Math.sqrt(r()); curls.push({ x: x + Math.cos(a) * dd, y: y + Math.sin(a) * dd, t: (dd / R) * 0.5, tone: rr(0, 1), rad: R * rr(0.03, 0.055) }); }
+    curls.sort((p, q) => q.t - p.t);
+    for (const k of curls) {
+      const lift = 1 - k.t, v = rr(-0.1, 0.1);
+      // a dark crevice under each curl, then the curl catching the light from the top left
+      ctx.fillStyle = css([6, 20, 6], 0.42);
+      ctx.beginPath(); ctx.arc(k.x - LX * k.rad * 0.45, k.y - LY * k.rad * 0.45, k.rad * 1.08, 0, Math.PI * 2); ctx.fill();
+      const tone = k.tone > 0 ? [150, 190, 60] : [30, 96, 70];
+      const mid = mixc(mixc(MD, LT, lift * 0.3), tone, Math.abs(k.tone) * 0.18 + Math.abs(v));
+      blob(ctx, k.x, k.y, k.rad, mixc(DK, [8, 24, 6], 0.3 - lift * 0.2), mid, mixc(LT, [214, 238, 168], 0.1 + lift * 0.3));
+    }
+    ctx.lineCap = "round";
+    for (const L of leaves) {                                    // pale midribs showing between the curls
+      ctx.strokeStyle = css([190, 220, 150], 0.28); ctx.lineWidth = R * 0.022;
+      const [ex, ey] = P(x, y, L.a, L.len * rr(0.4, 0.7));
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); ctx.stroke();
+    }
+  }
+
+  // cavolo nero: long, narrow, blistered blue-black leaves
+  function lacinato(ctx, x, y, R, rot, tint) {
+    const DK = mixc([20, 34, 36], tint, 0.12), MD = mixc([42, 64, 66], tint, 0.14), LT = mixc([112, 134, 132], tint, 0.12);
+    const leaves = angles(12 + ((r() * 7) | 0), rot, 0.4).map((a) => ({ a, len: R * rr(0.4, 1.1), w: R * rr(0.085, 0.125), bend: rr(-0.5, 0.5) }));
+    leaves.sort((p, q) => q.len - p.len);
+    for (const L of leaves) {
+      const near = 1 - L.len / R;                                 // shorter leaves stand up more: wider and lighter
+      const w = L.w * (1 + near * 0.6);
+      shade(ctx, R, 0.5);
+      leafPath(ctx, x, y, L.a, L.len, w, 0.55, L.bend, 0.1);
+      ctx.fillStyle = litGradient(ctx, x, y, L.a, w * 1.4, DK, mixc(MD, LT, near * 0.3), LT); ctx.fill();
+      noShade(ctx);
+      // blisters: little raised bumps catching the light
+      ctx.save(); leafPath(ctx, x, y, L.a, L.len, w * 0.9, 0.55, L.bend, 0.1); ctx.clip();
+      for (let k = 0; k < 90; k++) {
+        const t = rr(0.1, 0.96), b = L.bend * t * t, along = t * L.len, across = (r() - 0.5) * 1.9 * w;
+        const [px, py] = P(x, y, L.a + b, along);
+        const bx = px + Math.cos(L.a + b + Math.PI / 2) * across, by = py + Math.sin(L.a + b + Math.PI / 2) * across;
+        const br = rr(1, 2.3);
+        ctx.fillStyle = css([8, 20, 24], 0.3); ctx.beginPath(); ctx.arc(bx - LX * br * 0.6, by - LY * br * 0.6, br, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = css(mixc(LT, [176, 200, 196], 0.35), rr(0.2, 0.42)); ctx.beginPath(); ctx.arc(bx + LX * br * 0.3, by + LY * br * 0.3, br * 0.8, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      // pale midrib
+      ctx.strokeStyle = css([150, 176, 166], 0.42); ctx.lineWidth = Math.max(1, w * 0.1); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(x, y);
+      for (let t = 0.1; t <= 0.9; t += 0.1) { const [px, py] = P(x, y, L.a + L.bend * t * t, t * L.len); ctx.lineTo(px, py); }
+      ctx.stroke();
+    }
+  }
+
+  // collards and cabbage: broad, ruffled, waxy blue-green leaves with pale veins; cabbage has a round head in the middle
+  function broad(ctx, x, y, R, rot, tint, head) {
+    const DK = mixc([42, 74, 66], tint, 0.2), MD = mixc([80, 116, 102], tint, 0.2), LT = mixc([146, 174, 156], tint, 0.16);
+    const leaves = angles(8 + ((r() * 4) | 0), rot, 0.4).map((a) => ({ a, len: R * rr(0.6, 1.05), w: R * rr(0.36, 0.5), bend: rr(-0.3, 0.3) }));
+    leaves.sort((p, q) => q.len - p.len);
+    const ring = (list, scale) => {
+      for (const L of list) {
+        const len = L.len * scale, w = L.w * scale, bloom = rr(0, 0.35);
+        shade(ctx, R, 0.9);
+        leafPath(ctx, x, y, L.a, len, w, 0.66, L.bend, 0.16);
+        ctx.fillStyle = litGradient(ctx, x, y, L.a, w * 1.2, DK, mixc(MD, [170, 196, 186], bloom * 0.4), mixc(LT, [200, 218, 208], bloom * 0.4)); ctx.fill();
+        noShade(ctx);
+        ctx.strokeStyle = css(mixc(DK, [20, 40, 36], 0.5), 0.45); ctx.lineWidth = 1; ctx.stroke();
+        ctx.save(); leafPath(ctx, x, y, L.a, len, w, 0.66, L.bend, 0.16); ctx.clip();
+        // ruffles: soft light and dark patches across the blade
+        for (let k = 0; k < 7; k++) {
+          const t = rr(0.3, 0.95), [px, py] = P(x, y, L.a + L.bend * t * t, t * len), q = [px + rr(-w, w) * 0.7, py + rr(-w, w) * 0.7], rad = w * rr(0.3, 0.6);
+          const g = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], rad), light = r() < 0.5;
+          g.addColorStop(0, light ? "rgba(225,238,228,0.16)" : "rgba(10,30,26,0.2)"); g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g; ctx.fillRect(q[0] - rad, q[1] - rad, rad * 2, rad * 2);
+        }
+        // veins
+        ctx.strokeStyle = css([204, 222, 208], 0.42); ctx.lineWidth = Math.max(1.1, w * 0.05); ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(x, y);
+        for (let t = 0.1; t <= 0.95; t += 0.1) { const [px, py] = P(x, y, L.a + L.bend * t * t, t * len); ctx.lineTo(px, py); }
+        ctx.stroke();
+        ctx.lineWidth = Math.max(0.6, w * 0.025); ctx.strokeStyle = css([204, 222, 208], 0.26);
+        for (let k = 1; k <= 5; k++) {
+          const t = 0.16 + k * 0.14, b = L.bend * t * t;
+          const [px, py] = P(x, y, L.a + b, t * len);
+          for (const sgn of [-1, 1]) {
+            const va = L.a + b + sgn * 0.95;
+            const [qx, qy] = P(px, py, va, w * 0.95);
+            ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo(...P(px, py, va - sgn * 0.35, w * 0.5), qx, qy); ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+    };
+    ring(leaves, 1);
+    if (head) {
+      ring(leaves.slice(0, 5).map((L) => ({ ...L, a: L.a + 0.6 })), 0.6);
+      const hr = R * 0.27;
+      shade(ctx, R, 1);
+      const g = ctx.createRadialGradient(x + LX * hr * 0.4, y + LY * hr * 0.4, hr * 0.1, x, y, hr);
+      g.addColorStop(0, css([176, 200, 178])); g.addColorStop(0.6, css([128, 164, 140])); g.addColorStop(1, css([78, 116, 98]));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, hr, 0, Math.PI * 2); ctx.fill();
+      noShade(ctx);
+      ctx.strokeStyle = css([110, 150, 122], 0.5); ctx.lineWidth = 1.1;
+      for (let k = 0; k < 4; k++) { const a = rot + k * 1.6; ctx.beginPath(); ctx.arc(x + Math.cos(a) * hr * 0.25, y + Math.sin(a) * hr * 0.25, hr * rr(0.55, 0.8), a + 0.6, a + 2.2); ctx.stroke(); }
+    } else {
+      ring(leaves.slice(0, 4).map((L) => ({ ...L, a: L.a + 0.9 })), 0.5);
+    }
+  }
+
+  const DRAW = { kale, lacinato, collard: (...a) => broad(...a, false), cabbage: (...a) => broad(...a, true) };
+  const SIZE = { kale: 0.77, lacinato: 0.86, collard: 0.78, cabbage: 0.66 };
+  const TINT = { kale: [74, 126, 46], lacinato: [44, 66, 70], collard: [86, 124, 106], cabbage: [104, 138, 122] };
+
+  // fine mottling laid over the leaves, like the texture a camera picks up
+  const grain = document.createElement("canvas"); grain.width = W; grain.height = H;
+  { const gx = grain.getContext("2d"), gi = gx.createImageData(W, H), gd = gi.data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const v = 128 + (fbm(nB, x * 0.18, y * 0.18, 2) - 0.5) * 90 + (fbm(nC, x * 0.03, y * 0.03, 2) - 0.5) * 50 + (r() - 0.5) * 30;
+      const i = (y * W + x) * 4; gd[i] = gd[i + 1] = gd[i + 2] = v; gd[i + 3] = 255;
+    }
+    gx.putImageData(gi, 0, 0); }
+
+  for (const b of BANDS) {
+    const sheet = document.createElement("canvas"); sheet.width = W; sheet.height = H;
+    const ctx = sheet.getContext("2d");
+    const plants = [];
+    for (let k = 0; k < b.rows; k++) {
+      const vRow = b.v0 + (k + 0.5) * b.pitch;
+      const stagger = (k % 2) * b.gap * 0.5;
+      for (let u = -W * 0.62 + stagger + rr(0, 20); u < W * 0.62; u += b.gap * rr(0.9, 1.1)) {
+        if (r() < (b.miss || 0.02)) continue;
+        const grow = rr(0.72, 1.12) * (0.92 + 0.16 * fbm(nC, u * 0.004, vRow * 0.01, 2));
+        const [x, y] = toCanvas(u + rr(-6, 6), vRow + rr(-5, 5));
+        plants.push({ x, y, R: b.gap * SIZE[b.crop] * grow * (b.crop === "lacinato" ? 1.05 : 1) * (b.rows > 2 ? 1 : 1.12), rot: r() * Math.PI * 2, tint: mixc(TINT[b.crop], [r() * 255, 200, r() * 120], 0.12) });
+      }
+    }
+    for (let i = plants.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [plants[i], plants[j]] = [plants[j], plants[i]]; }
+    for (const p of plants) DRAW[b.crop](ctx, p.x, p.y, p.R, p.rot, p.tint);
+    // mottle the leaves
+    const mot = document.createElement("canvas"); mot.width = W; mot.height = H;
+    const mx = mot.getContext("2d"); mx.drawImage(grain, 0, 0); mx.globalCompositeOperation = "destination-in"; mx.drawImage(sheet, 0, 0);
+    ctx.globalCompositeOperation = "overlay"; ctx.drawImage(mot, 0, 0); ctx.globalCompositeOperation = "source-over";
+    // soft contact shadow and a longer cast shadow to the lower right, then the plants
+    main.globalAlpha = 0.5; main.filter = "blur(16px) brightness(0)"; main.drawImage(sheet, 4, 6);
+    main.globalAlpha = 0.55; main.filter = "blur(6px) brightness(0)"; main.drawImage(sheet, 10, 14);
+    main.globalAlpha = 1; main.filter = "blur(0.6px)";
+    main.drawImage(sheet, 0, 0); main.filter = "none";
+  }
+
+  // ---- 3. grade it like a photo: warm low sun from the top left, a little haze, darker corners
+  const sun = main.createLinearGradient(0, 0, W, H);
+  sun.addColorStop(0, "rgba(255,226,170,0.12)"); sun.addColorStop(0.6, "rgba(255,226,170,0)"); sun.addColorStop(1, "rgba(20,40,60,0.10)");
+  main.fillStyle = sun; main.fillRect(0, 0, W, H);
+  const vig = main.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, W * 0.75);
+  vig.addColorStop(0, "rgba(20,14,8,0)"); vig.addColorStop(1, "rgba(20,14,8,0.32)");
+  main.fillStyle = vig; main.fillRect(0, 0, W, H);
+  main.filter = "contrast(1.08) saturate(1.08)"; main.drawImage(c, 0, 0); main.filter = "none";
+  const im2 = main.getImageData(0, 0, W, H), d2 = im2.data;
+  for (let i = 0; i < d2.length; i += 4) { const g = (r() - 0.5) * 10; d2[i] += g; d2[i + 1] += g; d2[i + 2] += g; }
+  main.putImageData(im2, 0, 0);
+  window.farmDone = true;
+})();
+</script></body></html>

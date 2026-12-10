@@ -1,27 +1,16 @@
-# Three Sisters painting (source)
+# Three Sisters painting (source, no longer used)
 
-The homepage animation is painted by code, not drawn by hand. Nothing in this folder is needed to host the site.
-It's only here so the painting can be changed and re-rendered.
+The painted homepage now draws its plants live in dots (`assets/js/garden.js`), so nothing here is used by the site.
+This is the earlier oil-painted video, kept in case you want it back.
 
-- `paint.js` paints one frame of the scene at a given time: one corn stalk, one bean vine climbing it, one squash plant
-  with its pumpkin, plus the sky and the lighting.
-  Plant positions, sizes and timings are in the `SCENE` section near the bottom.
-- `post.js` gives each frame its oil-paint finish.
-- `render.html` lets you preview a frame: open it in Chrome, then run `renderFrame(7.8)` in the console.
+- `paint.js` paints one frame of the scene at a given time; `post.js` gives each frame its oil-paint finish.
+- `render.html` previews a frame: open it in Chrome, then run `renderFrame(7.8)` in the console.
+- To re-render the video (macOS): `node render-frames.mjs frames 30 5.5 7.8`, then
+  `swiftc -O encode.swift -o encode` and `./encode frames ../assets/video/three-sisters.mp4 30 2200000 h264`.
+  The first and last frames become `../assets/img/three-sisters-start.jpg` and `three-sisters.jpg`.
 
-## Re-rendering the video (macOS)
-
-```bash
-node render-frames.mjs frames 30 7.8
-swiftc -O encode.swift -o encode
-./encode frames ../assets/video/three-sisters.mp4 30 2200000 h264
-```
-
-If `swiftc` complains that the SDK doesn't match the compiler, add `-sdk` with an SDK from
-`/Library/Developer/CommandLineTools/SDKs/` that matches your Swift version.
-
-Then save the first and last frames as the posters:
-`frames/f0000.jpg` becomes `../assets/img/three-sisters-start.jpg`, and the last frame becomes `../assets/img/three-sisters.jpg`.
+To put it back on the page, restore the earlier hero markup in `painted/index.html`, its styles in `style.css`,
+and the playback code at the end of `site.js` (they are in the site's first commit on GitHub).
 
 # Sketch design (source)
 
@@ -35,10 +24,17 @@ Run them from the site's root folder.
   used for dividers. Each sketch is a short list of lines and curves; add a new one with the `@icon` decorator.
 - `sketches/build-hero.py` builds the homepage title sticker (`hero-words.svg`) from the Furrow letters.
   Run it after changing the font.
-- `sketches/animate-hero.py` makes the homepage's stop-motion scene. The farmer and chef are cut-outs pinned at the
-  joints (posed in `farmer_pose()` and `chef_pose()`), the plants grow in `corn()`, `beans()` and `squash()`, and the
-  timings are in seconds. Each frame is redrawn with a fresh hand wobble, and the cream paper is re-cut around the
+- `sketches/animate-hero.py` makes the homepage's stop-motion scene: the farmer plants one seed, the chef waters it,
+  and corn, beans and squash come up out of that one mound. The farmer and chef are cut-outs pinned at the joints
+  (posed in `farmer_pose()` and `chef_pose()`), and the plants grow in `corn()`, `beans()` and `squash()`.
+  Timings are in seconds; the story is outlined at the top of "the story" section, and the film is 5 seconds (`END`).
+  Shapes are cream with an ink outline, or `SOLID` (ink, edged and lined in cream). `INK` and `CREAM` are used only for
+  the still picture; on the page the colours come from `sketch.css`. Each frame is redrawn with a fresh hand wobble, and the cream paper is re-cut around the
   drawing and nudged slightly, so it moves like stop-motion. It writes `assets/js/sketch-hero-frames.js` and the still
-  `assets/img/sketch/hero-scene.svg`, and takes about half a minute.
-- `grass/grass.html` paints the grass picture. Open it in Chrome, right-click the picture to save it, and export it as
+  `assets/img/sketch/hero-scene.svg`, and takes about 20 seconds.
+- `farm/farm.html` paints the earlier field picture (the site now uses a photo instead): rows of collards, cavolo nero,
+  curly kale and cabbage seen from above, on soil with straw paths. The rows are set up in `BANDS` near the top; each crop
+  is drawn leaf by leaf in its own function (`kale()`, `lacinato()`, `broad()`). Open it in Chrome, right-click the
+  picture to save it, and export it as `assets/img/farm-painted.jpg` (1800×1125) and `farm-painted-small.jpg` (900×563).
+- `grass/grass.html` paints the earlier grass picture. Open it in Chrome, right-click the picture to save it, and export it as
   `assets/img/grass.jpg` (1800×1125) and `grass-small.jpg` (900×563). Or use a real grass photo instead.

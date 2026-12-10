@@ -11,7 +11,7 @@ from fontTools.ttLib import TTFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 OUT = os.path.join(ROOT, "assets", "img", "sketch")
-RED, CREAM = "#e1261c", "#efe6d3"
+INK, CREAM = "#00356b", "#efe6d3"   # Yale blue ink and cream paper (the first version was red, #e1261c)
 
 def load(name, path):
     spec = importlib.util.spec_from_file_location(name, path); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); return m
@@ -79,11 +79,14 @@ def write(name, letters, strokes, dots, lw, bridge, margin=58):
     dots = [(x + dx, y + dy, r) for x, y, r in dots]
     bridge = (bridge[0] + dx, bridge[1] + dy, bridge[2] + dx, bridge[3] + dy)
     st = sticker(letters, strokes, dots, W, H, bridge)
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">'
-           f'<path fill="{CREAM}" d="{poly_d([st])}"/>'
-           f'<path fill="{RED}" fill-rule="nonzero" d="{poly_d(letters)}"/>'
-           f'<path fill="none" stroke="{RED}" stroke-width="{lw}" stroke-linecap="round" stroke-linejoin="round" d="{line_d(strokes)}"/>'
-           + "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{RED}"/>' for x, y, r in dots) + "</svg>\n")
+    # The page places the sticker with <use href="...#words">, so it takes the page's --ink and --cream colours.
+    # The colours after the commas are only for opening the file on its own.
+    ink, paper = f"var(--ink,{INK})", f"var(--cream,{CREAM})"
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"><g id="words">'
+           f'<path style="fill:{paper}" d="{poly_d([st])}"/>'
+           f'<path style="fill:{ink}" fill-rule="nonzero" d="{poly_d(letters)}"/>'
+           + (f'<path style="fill:none;stroke:{ink}" stroke-width="{lw}" stroke-linecap="round" stroke-linejoin="round" d="{line_d(strokes)}"/>' if strokes else "")
+           + "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" style="fill:{ink}"/>' for x, y, r in dots) + "</g></svg>\n")
     open(os.path.join(OUT, name), "w").write(svg)
     print(name, W, H, len(svg), "bytes")
 

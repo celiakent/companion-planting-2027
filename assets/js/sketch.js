@@ -74,13 +74,13 @@
   });
 
   /* ---- Homepage scene: stop-motion frames from assets/js/sketch-hero-frames.js ----
-     Plays once at 10 frames a second, then stays on the last frame. With reduced motion, or
-     without the frames, the still picture (hero-scene.svg) stays instead. */
+     Plays once at 10 frames a second, then stays on the last frame. With reduced motion it shows the
+     last frame without playing. Without the frames, the still picture (hero-scene.svg) stays instead. */
   const scene = document.querySelector("[data-scene]");
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   function startScene() {
     const H = window.SKETCH_HERO;
-    if (!scene || !H || calm.matches) return;
+    if (!scene || !H) return;
     const poster = scene.querySelector("img"), replay = scene.querySelector(".replay");
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("viewBox", H.viewBox);
@@ -104,9 +104,10 @@
       if (replay) replay.hidden = true;
       raf = requestAnimationFrame(tick);
     };
-    draw(0);
+    draw(calm.matches ? last : 0);
     scene.insertBefore(svg, poster);
     poster.hidden = true;
+    if (calm.matches) return;
     if (replay) replay.addEventListener("click", play);
     setTimeout(play, 500);
   }
