@@ -6,7 +6,7 @@ Pages reload by themselves when a file changes, and nothing is cached. (`serve.p
 
 There are two designs of the same site, so you can show people both options:
 
-- **Sketch** (the root folder, what visitors see first): two-tone Yale blue and cream, hand-lettered, with simple line sketches over an aerial view of farm rows. http://localhost:8123
+- **Sketch** (the root folder, what visitors see first): two-tone Yale blue and cream, set in the painted design's fonts, with simple line sketches over an aerial view of farm rows. http://localhost:8123
 - **Painted** (`painted/`): blue, with the Three Sisters growing in dots. http://localhost:8123/painted/
 
 A small "Design: Painted / Sketch" switch in the bottom-left corner of every page jumps to the same page in the other design.
@@ -22,7 +22,7 @@ Each page is pared down to a title and a line or two.
 | `index.html` | Home: hero, theme, session cards, registration |
 | `sessions.html` | The seven sessions, one short line each, and a keynote note |
 | `schedule.html` | Outline of the day (add times when known) |
-| `team.html` | The thirteen organizers |
+| `team.html` | The organizers |
 | `past.html` | 2025 Healing Harvest and 2023 Reimagining "Regenerative" |
 | `contact.html` | Questions, sponsors & booths, mailing address |
 
@@ -32,15 +32,15 @@ Each page is pared down to a title and a line or two.
 | --- | --- |
 | `*.html` | The six pages. |
 | `assets/css/sketch.css` | All its styles. The two colours are `--cream` and `--ink` at the top. `--ink` is Yale blue; the comment next to it has the original red, so switching back is a one-line change. |
-| `assets/js/sketch.js` | Its header/menu, footer, registration and email links, the homepage animation player, and the design switch. |
-| `assets/fonts/furrow-*` | Furrow, a rounded marker-style font drawn for this site, used for titles, menus and buttons. It has lowercase letters only; capitals use the same shapes. All the smaller text uses the painted design's body font, Inter Tight (a Google Font), in sentence case. |
+| `assets/js/sketch.js` | Its header/menu, footer, registration and email links, the homepage animation player, the design switch, and the paper effect. Every piece of paper on the field photo (the homepage title, its tag, "Play again", and the register button and date at the bottom) is cream paper cut out around its own words, with slightly torn edges, and the scene's paper has the same torn edge. These are SVG filters made near the top of `sketch.js` (`cutOut()` and `tear()`): the first number is how far the paper reaches past the words, the second how rough the tear is. Which piece uses which is set in `sketch.css` under "Paper on the field". Underlines are drawn too: a nearly straight hand-drawn line (`LINE` in `sketch.js`), always under links in text and on hover or for the current page in the menus and session tiles. |
+| Fonts | The same Google Fonts as the painted design: Newsreader for titles (all upright, no italics) and Inter Tight for menus, buttons and all other text, in sentence case. The earlier hand-lettered font, Furrow, is still in `assets/fonts/furrow-*` but no longer used. To bring it back, ask for the sketch pages as they were in the commit "Blue sketch design, one-seed animation…" (`edce35c`), or restore `sketch.css`, the six root `.html` files and `sketch.js` from it. |
 | `assets/img/sketch/icons.svg` | The food sketches (corn, beans, squash, carrot, bread, basket and more), used as icons throughout. |
-| `assets/img/sketch/hero-words.svg` | The homepage title sticker, "Companion Planting". The page places it with `<use>`, so it takes the `--ink` colour. |
+| `assets/img/sketch/hero-words.svg` | The earlier hand-lettered title sticker, no longer used: the homepage title is now text, cut out in torn paper. |
 | `assets/js/sketch-hero-frames.js` | The homepage's stop-motion scene: a farmer plants one seed, a chef waters it, and corn, beans and squash all come up out of that one mound. Two tones only: the corn is cream paper, while the bean leaves, squash and pumpkin are solid ink with cream lines, so the three plants are easy to tell apart. About 5 seconds at 10 frames a second, played once (with a "Play again" button). About 330 KB. |
 | `assets/img/sketch/hero-scene.svg` | The scene's last frame, shown if JavaScript is off. (Visitors who ask for reduced motion see the last frame without the animation.) |
 | `assets/img/farm*.jpg` | The field behind the homepage stickers: a drone photo looking straight down on rows of cabbage, lettuce and kale. It's ["Aerial View of Fields with Crops" by Kelly](https://www.pexels.com/photo/aerial-view-of-fields-with-crops-11733084/), free to use under the [Pexels license](https://www.pexels.com/license/) (no credit required, but it's nice to give one). The earlier pictures are still there: `farm-painted*.jpg` (computer-painted rows) and `grass*.jpg`; the comment above `.field` in `sketch.css` says how to switch. |
 
-The font, sketches, sticker and the earlier painted field and grass pictures are generated by scripts in `art-source/` (see `art-source/README.md`). The field photo isn't.
+The sketches, and the earlier Furrow font, title sticker, painted field and grass pictures, are generated by scripts in `art-source/` (see `art-source/README.md`). The field photo isn't.
 
 ## The painted design (`painted/`)
 
@@ -69,16 +69,10 @@ Fonts are free Google Fonts: Newsreader (headings), Inter Tight (body) and IBM P
 1. **Registration link and contact email**: edit the two values in `assets/js/settings.js`. Both designs use them.
    While they're empty, the site shows "Registration opens soon" and "Email address coming soon",
    and the header button links to the Contact page. Once a registration link is set, it becomes "Register".
-2. **Team photos** (painted design): add portrait headshots (4:5, e.g. 800×1000) to `assets/team/` with these exact file names.
-   Cards show initials until a photo is there.
-   - `sarah-rosenthal.jpg`, `jackson-newman.jpg`
-   - `jamie-mustful.jpg`
-   - `daphne-halley.jpg`, `sophia-simon.jpg`
-   - `cece-lagomarsino.jpg`, `carina-eisenberg.jpg`
-   - `claire-winthrop.jpg`, `keara-kotten.jpg`
-   - `julia-soule.jpg`, `christian-kanlian.jpg`
-   - `megan-ruppel.jpg`
-   - `shira-lyss-loren.jpg`
+2. **Team photos**: everyone's photo is in. Each person has two crops, named after them (for example `sarah-rosenthal.jpg`):
+   a 4:5 one in `assets/team/` for the painted cards, and a square one in `assets/team/round/` for the sketch's drawn circles.
+   To swap a photo, replace both files and keep the name. If a file is missing, that card shows initials instead.
+   Celia's and Julia's originals were cropped tight at the top, so a little blurred background was added above their heads.
 3. **Date and venue**: search for "Spring 2027" and "to come" in the HTML files (root and `painted/`).
 4. **Speakers**: replace the "Keynote speakers announced soon" line in `sessions.html` and `painted/sessions.html`.
 5. **Navigation menu**: edit the `NAV` list in `assets/js/sketch.js` (sketch) or `assets/js/site.js` (painted).

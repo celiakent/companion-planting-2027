@@ -17,12 +17,12 @@ and the playback code at the end of `site.js` (they are in the site's first comm
 Everything in the sketch design's look is generated from these scripts. They need Python 3 with Pillow and fontTools.
 Run them from the site's root folder.
 
-- `furrow/build-font.py` draws the Furrow font. Each letter is a few pen strokes (the `G[...]` table) inked with a round
+- `furrow/build-font.py` draws the Furrow font (no longer used; the pages now use the painted design's fonts). Each letter is a few pen strokes (the `G[...]` table) inked with a round
   marker, slightly wobbly and tilted, then traced into outlines. It writes `assets/fonts/furrow-bold.*` and
   `furrow-regular.*`. The pen widths (158 for Bold, 76 for Regular) are in the last two lines.
 - `sketches/draw-sketches.py` draws the food sketches into `assets/img/sketch/icons.svg`, plus the wavy `rule.svg`
   used for dividers. Each sketch is a short list of lines and curves; add a new one with the `@icon` decorator.
-- `sketches/build-hero.py` builds the homepage title sticker (`hero-words.svg`) from the Furrow letters.
+- `sketches/build-hero.py` builds the earlier homepage title sticker (`hero-words.svg`, no longer used) from the Furrow letters.
   Run it after changing the font.
 - `sketches/animate-hero.py` makes the homepage's stop-motion scene: the farmer plants one seed, the chef waters it,
   and corn, beans and squash come up out of that one mound. The farmer and chef are cut-outs pinned at the joints

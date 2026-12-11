@@ -12,6 +12,46 @@
   ];
   const here = (href) => (href === page ? ' aria-current="page"' : "");
 
+  /* ---- Paper: cream paper cut out around words, with slightly torn edges ----
+     SVG filters, used from sketch.css on the pieces of paper that sit on the field photo (the homepage title,
+     its tag, the buttons and notes) and on the scene's paper. For each piece: grow the words' shape outwards
+     and round it off (cut), wobble the edge (torn), let a paler frayed rim show along the tear, add a shadow,
+     then put the words back on top. Sizes are in pixels (for the scene, in its drawing's units). */
+  const CREAM = "#efe6d3", FRAY = "#faf6ec";
+  const tear = (amount, grain) =>
+    `<feTurbulence type="fractalNoise" baseFrequency="${grain}" numOctaves="3" seed="4" result="n1"/>` +
+    `<feDisplacementMap in="cut" in2="n1" scale="${amount}" xChannelSelector="R" yChannelSelector="G" result="torn"/>` +
+    `<feTurbulence type="fractalNoise" baseFrequency="${grain * 9}" numOctaves="1" seed="9" result="n2"/>` +
+    `<feDisplacementMap in="torn" in2="n2" scale="${amount * 0.8}" xChannelSelector="G" yChannelSelector="R" result="frayed"/>` +
+    `<feFlood flood-color="${FRAY}"/><feComposite in2="frayed" operator="in" result="rim"/>` +
+    `<feFlood flood-color="${CREAM}"/><feComposite in2="torn" operator="in" result="sheet"/>`;
+  const cutOut = (id, grow, amount, shadow) =>
+    `<filter id="${id}" x="-30%" y="-70%" width="160%" height="240%" color-interpolation-filters="sRGB">` +
+    `<feMorphology in="SourceAlpha" operator="dilate" radius="${grow}"/>` +
+    `<feGaussianBlur stdDeviation="${grow * 0.55}"/>` +
+    `<feComponentTransfer result="cut"><feFuncA type="linear" slope="14" intercept="-6"/></feComponentTransfer>` +
+    tear(amount, 0.06) +
+    `<feGaussianBlur in="torn" stdDeviation="${shadow * 0.8}"/><feOffset dy="${shadow}" result="drop"/>` +
+    `<feFlood flood-color="#061a04" flood-opacity=".3"/><feComposite in2="drop" operator="in" result="shadow"/>` +
+    `<feMerge><feMergeNode in="shadow"/><feMergeNode in="rim"/><feMergeNode in="sheet"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+  document.body.insertAdjacentHTML("afterbegin",
+    `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>` +
+    cutOut("paper-xl", 23, 6, 11) + cutOut("paper-l", 17, 5, 9) + cutOut("paper-m", 20, 5, 8) + cutOut("paper-s", 16, 4, 7) +
+    `<filter id="paper-torn" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">` +
+    `<feComponentTransfer in="SourceAlpha" result="cut"><feFuncA type="identity"/></feComponentTransfer>` +
+    tear(9, 0.045) + `<feMerge><feMergeNode in="rim"/><feMergeNode in="sheet"/></feMerge></filter>` +
+    `</defs></svg>`);
+  document.documentElement.classList.add("paper");
+
+  /* ---- Underlines: a hand-drawn, nearly straight line, in the ink colour (and cream for the footer) ---- */
+  const LINE = "M2 6.2l15-1.2 17 .8 15-1.4 20 .6 18 1.6 16 .2 19-1.4 21-.8 16 1.2 19 .6 17-.6 5-.4";
+  const drawn = (colour) => 'url("data:image/svg+xml,' + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 10" preserveAspectRatio="none"><path d="${LINE}" fill="none" ` +
+    `stroke="${colour}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`) + '")';
+  const root = getComputedStyle(document.documentElement);
+  document.documentElement.style.setProperty("--line-ink", drawn(root.getPropertyValue("--ink").trim()));
+  document.documentElement.style.setProperty("--line-cream", drawn(root.getPropertyValue("--cream").trim()));
+
   /* ---- Header ---- */
   const header = document.getElementById("site-header");
   if (header) {
