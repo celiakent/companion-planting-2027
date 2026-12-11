@@ -40,6 +40,13 @@
     `<filter id="paper-torn" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">` +
     `<feComponentTransfer in="SourceAlpha" result="cut"><feFuncA type="identity"/></feComponentTransfer>` +
     tear(9, 0.045) + `<feMerge><feMergeNode in="rim"/><feMergeNode in="sheet"/></feMerge></filter>` +
+    /* a round torn disc (the replay button): the button's faint round background is the shape, so it stays a circle */
+    `<filter id="paper-disc" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">` +
+    `<feComponentTransfer in="SourceAlpha" result="cut"><feFuncA type="linear" slope="60"/></feComponentTransfer>` +
+    tear(5, 0.06) +
+    `<feGaussianBlur in="torn" stdDeviation="3.2"/><feOffset dy="2.5" result="drop"/>` +
+    `<feFlood flood-color="#061a04" flood-opacity=".38"/><feComposite in2="drop" operator="in" result="shadow"/>` +
+    `<feMerge><feMergeNode in="shadow"/><feMergeNode in="rim"/><feMergeNode in="sheet"/><feMergeNode in="SourceGraphic"/></feMerge></filter>` +
     `</defs></svg>`);
   document.documentElement.classList.add("paper");
 
@@ -57,7 +64,7 @@
   if (header) {
     const items = NAV.map(([href, label]) => `<li><a href="${href}"${here(href)}>${label}</a></li>`).join("");
     header.innerHTML =
-      `<div class="wrap"><a class="brand" href="index.html">${icon("seedling")}<span>Companion Planting</span></a>` +
+      `<div class="wrap"><a class="brand" href="index.html"><svg class="ico logo" viewBox="0 0 100 100" aria-hidden="true"><use href="assets/img/yfss-logo.svg#mark"/></svg><span>Yale Food Systems Symposium</span></a>` +
       `<button class="pill menu-btn" type="button" aria-expanded="false" aria-controls="sk-nav">Menu</button>` +
       `<nav class="sk-nav" id="sk-nav" aria-label="Main"><ul>${items}` +
       `<li><a class="pill" data-register data-soon="Registration soon">Register</a></li></ul></nav></div>${rule}`;

@@ -159,8 +159,10 @@ ul, ol { margin: 0; }
 }
 .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: var(--header-h); }
 .brand { display: flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; flex-shrink: 0; }
-.brand svg { width: 30px; height: 30px; flex-shrink: 0; }
+.brand svg { width: 34px; height: 34px; flex-shrink: 0; }
 .brand-name { font: 400 18px/1.05 var(--serif); letter-spacing: -.01em; }
+/* where space is tight the name sits on two lines: Yale Food Systems / Symposium */
+@media (min-width: 1001px) and (max-width: 1180px), (max-width: 400px) { .brand-name { max-width: 9.6em; } }
 .brand-name small {
   display: block; margin-top: 5px;
   font: 500 9.5px/1.2 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: rgba(255, 255, 255, .7);
@@ -515,6 +517,12 @@ ul, ol { margin: 0; }
 .agenda-list h3 { font-size: clamp(1.6rem, 2.6vw, 2.2rem); font-weight: 300; margin: 0 0 8px; }
 .agenda-list p { margin: 0; color: var(--ink-2); max-width: 640px; }
 .agenda-list p a { color: var(--cobalt); }
+/* the day, hour by hour: time on the left, a small label (Panel, Workshop) above the session */
+.agenda-list.day > li { grid-template-columns: 190px minmax(0, 1fr); padding: 26px 0; }
+.agenda-list.day .step { white-space: nowrap; }
+.agenda-list .kind { display: block; font: 500 10.5px/1.4 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin: 4px 0 6px; }
+.agenda-list h3 a { color: inherit; text-decoration: none; }
+.agenda-list h3 a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .14em; }
 .agenda-sessions { list-style: none; padding: 0; margin: 20px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 32px; }
 .agenda-sessions li { display: flex; align-items: center; gap: 12px; }
 .agenda-sessions a { color: var(--ink); text-decoration: none; font-weight: 500; }
@@ -522,6 +530,7 @@ ul, ol { margin: 0; }
 .agenda-sessions .chip { min-width: 128px; text-align: center; }
 @media (max-width: 720px) {
   .agenda-list > li { grid-template-columns: 1fr; gap: 6px; }
+  .agenda-list.day > li { grid-template-columns: 1fr; gap: 2px; padding: 22px 0; }
   .agenda-sessions { grid-template-columns: 1fr; }
 }
 .page-cta { margin-top: 56px; display: flex; flex-wrap: wrap; gap: 12px; }

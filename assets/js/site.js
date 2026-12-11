@@ -9,10 +9,8 @@
     ["team.html", "Team"], ["past.html", "Past years"], ["contact.html", "Contact"]
   ];
 
-  const MARK =
-    '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">' +
-    '<path d="M16 29.5V14.5"/><path d="M16 18.5c0-5.8-3.8-9-9.4-9 0 5.8 3.8 9 9.4 9z"/>' +
-    '<path d="M16 15c0-5.2 3.4-8.2 8.6-8.2 0 5.2-3.4 8.2-8.6 8.2z"/><path d="M10.5 29.5h11"/></svg>';
+  /* the Yale Food Systems Symposium logo (assets/img/yfss-logo.svg), in the header's colour */
+  const MARK = '<svg viewBox="0 0 100 100" aria-hidden="true"><use href="../assets/img/yfss-logo.svg#mark"/></svg>';
   const ARROW = '<span class="arr" aria-hidden="true"></span>';
 
   const page = decodeURIComponent(location.pathname.split("/").pop()) || "index.html";
@@ -24,7 +22,7 @@
     const items = NAV.map(([href, label]) => `<li><a class="nav-link" href="${href}"${current(href)}>${label}</a></li>`).join("");
     header.innerHTML =
       `<div class="container header-inner">` +
-      `<a class="brand" href="index.html">${MARK}<span class="brand-name">Companion Planting</span></a>` +
+      `<a class="brand" href="index.html">${MARK}<span class="brand-name">Yale Food Systems Symposium</span></a>` +
       `<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">` +
       `<span class="bars"></span><span class="sr-only">Menu</span></button>` +
       `<nav class="nav" id="site-nav" aria-label="Main"><ul>${items}` +

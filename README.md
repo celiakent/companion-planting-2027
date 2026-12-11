@@ -20,7 +20,7 @@ Each page is pared down to a title and a line or two.
 | File | Page |
 | --- | --- |
 | `index.html` | Home: hero, theme, session cards, registration |
-| `sessions.html` | The seven sessions, one short line each, and a keynote note |
+| `sessions.html` | The seven sessions, one short line each |
 | `schedule.html` | Outline of the day (add times when known) |
 | `team.html` | The organizers |
 | `past.html` | 2025 Healing Harvest and 2023 Reimagining "Regenerative" |
@@ -32,9 +32,10 @@ Each page is pared down to a title and a line or two.
 | --- | --- |
 | `*.html` | The six pages. |
 | `assets/css/sketch.css` | All its styles. The two colours are `--cream` and `--ink` at the top. `--ink` is Yale blue; the comment next to it has the original red, so switching back is a one-line change. |
-| `assets/js/sketch.js` | Its header/menu, footer, registration and email links, the homepage animation player, the design switch, and the paper effect. Every piece of paper on the field photo (the homepage title, its tag, "Play again", and the register button and date at the bottom) is cream paper cut out around its own words, with slightly torn edges, and the scene's paper has the same torn edge. These are SVG filters made near the top of `sketch.js` (`cutOut()` and `tear()`): the first number is how far the paper reaches past the words, the second how rough the tear is. Which piece uses which is set in `sketch.css` under "Paper on the field". Underlines are drawn too: a nearly straight hand-drawn line (`LINE` in `sketch.js`), always under links in text and on hover or for the current page in the menus and session tiles. |
+| `assets/js/sketch.js` | Its header/menu, footer, registration and email links, the homepage animation player, the design switch, and the paper effect. Every piece of paper on the field photo (the homepage title, its tag, and the register button and date at the bottom) is cream paper cut out around its own words, with slightly torn edges; the replay button under the animation is a round torn disc (`paper-disc`) with a drawn arrow; and the scene's paper has the same torn edge. These are SVG filters made near the top of `sketch.js` (`cutOut()` and `tear()`): the first number is how far the paper reaches past the words, the second how rough the tear is. Which piece uses which is set in `sketch.css` under "Paper on the field". Underlines are drawn too: a nearly straight hand-drawn line (`LINE` in `sketch.js`), always under links in text and on hover or for the current page in the menus and session tiles. |
 | Fonts | The same Google Fonts as the painted design: Newsreader for titles (all upright, no italics) and Inter Tight for menus, buttons and all other text, in sentence case. The earlier hand-lettered font, Furrow, is still in `assets/fonts/furrow-*` but no longer used. To bring it back, ask for the sketch pages as they were in the commit "Blue sketch design, one-seed animation…" (`edce35c`), or restore `sketch.css`, the six root `.html` files and `sketch.js` from it. |
-| `assets/img/sketch/icons.svg` | The food sketches (corn, beans, squash, carrot, bread, basket and more), used as icons throughout. |
+| `assets/img/yfss-logo.svg` | The Yale Food Systems Symposium logo at the top of every page, with no background. It takes the colour of the header (navy in the sketch design, white in the painted one). Traced from `art-source/logo/original.png`. |
+| `assets/img/sketch/icons.svg` | The food sketches (corn, beans, squash, carrot, bread, basket and more), used as icons throughout, plus the replay arrow. |
 | `assets/img/sketch/hero-words.svg` | The earlier hand-lettered title sticker, no longer used: the homepage title is now text, cut out in torn paper. |
 | `assets/js/sketch-hero-frames.js` | The homepage's stop-motion scene: a farmer plants one seed, a chef waters it, and corn, beans and squash all come up out of that one mound. Two tones only: the corn is cream paper, while the bean leaves, squash and pumpkin are solid ink with cream lines, so the three plants are easy to tell apart. About 5 seconds at 10 frames a second, played once (with a "Play again" button). About 330 KB. |
 | `assets/img/sketch/hero-scene.svg` | The scene's last frame, shown if JavaScript is off. (Visitors who ask for reduced motion see the last frame without the animation.) |
@@ -74,7 +75,7 @@ Fonts are free Google Fonts: Newsreader (headings), Inter Tight (body) and IBM P
    To swap a photo, replace both files and keep the name. If a file is missing, that card shows initials instead.
    Celia's and Julia's originals were cropped tight at the top, so a little blurred background was added above their heads.
 3. **Date and venue**: search for "Spring 2027" and "to come" in the HTML files (root and `painted/`).
-4. **Speakers**: replace the "Keynote speakers announced soon" line in `sessions.html` and `painted/sessions.html`.
+4. **Speakers**: there's no keynote line on the Sessions page for now; add one to `sessions.html` and `painted/sessions.html` once speakers are confirmed.
 5. **Navigation menu**: edit the `NAV` list in `assets/js/sketch.js` (sketch) or `assets/js/site.js` (painted).
 
 ## Hosting

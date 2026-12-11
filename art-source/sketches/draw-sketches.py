@@ -230,6 +230,11 @@ def leaf():
 def rule():
     return [S((2, 8), (60, 5), (130, 9), (200, 6), (270, 9), (340, 6), (398, 8), n=16)]
 
+@icon
+def replay():
+    # "play again": an open circle running anticlockwise, arrowhead at the top pointing left
+    return [E(50, 53, 29, 29, a0=208, a1=-86, step=6), L((61, 13), (49.5, 23.5), (60.5, 34))]
+
 # ---------------------------------------------------------------- hero: a farmer and a chef carry a basket together
 def hero():
     farmer = [

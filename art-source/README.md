@@ -38,3 +38,10 @@ Run them from the site's root folder.
   picture to save it, and export it as `assets/img/farm-painted.jpg` (1800×1125) and `farm-painted-small.jpg` (900×563).
 - `grass/grass.html` paints the earlier grass picture. Open it in Chrome, right-click the picture to save it, and export it as
   `assets/img/grass.jpg` (1800×1125) and `grass-small.jpg` (900×563). Or use a real grass photo instead.
+
+# Logo (source)
+
+- `logo/original.png` is the Yale Food Systems Symposium logo as supplied (small, on white).
+- `logo/trace-logo.py` traces it into `assets/img/yfss-logo.svg` with no background, in the page's text colour.
+  The stem, the two leaf stems and the outer circle are drawn by hand in the script, since they are too thin in the
+  original to trace. Run it from the site's root folder: `python3 art-source/logo/trace-logo.py`.
