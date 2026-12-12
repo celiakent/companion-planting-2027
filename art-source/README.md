@@ -48,4 +48,5 @@ Run them from the site's root folder.
 - `logo/make-favicon.py` makes the browser-tab icons from that SVG: `assets/img/favicon.svg` (navy logo on a white
   disc, so it shows on light and dark tabs), `favicon-32.png` for browsers that don't take SVG icons, and
   `apple-touch-icon.png` (180px on white) for iPhone and iPad bookmarks. Run it after `trace-logo.py`:
-  `python3 art-source/logo/make-favicon.py`.
+  `python3 art-source/logo/make-favicon.py`. The pages link the icons with `?v=2` on the end; raise that number whenever the icon changes, or
+  browsers keep showing the one they saved.
