@@ -5,7 +5,8 @@
   const SPRITE = "assets/img/sketch/icons.svg";
   const icon = (id) => `<svg class="ico" aria-hidden="true" focusable="false"><use href="${SPRITE}#${id}"/></svg>`;
   const rule = `<svg class="rule" aria-hidden="true" focusable="false"><use href="${SPRITE}#rule"/></svg>`;
-  const page = decodeURIComponent(location.pathname.split("/").pop()) || "index.html";
+  /* this page's file name; hosts that drop ".html" from addresses (Cloudflare Pages) give "schedule", so put it back */
+  const page = (decodeURIComponent(location.pathname.split("/").pop()) || "index").replace(/^([^.]+)$/, "$1.html");
   const NAV = [
     ["index.html", "Home"], ["sessions.html", "Sessions"], ["schedule.html", "Schedule"],
     ["team.html", "Team"], ["past.html", "Past years"], ["contact.html", "Contact"]

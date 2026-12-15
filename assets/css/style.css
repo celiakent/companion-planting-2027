@@ -278,6 +278,11 @@ ul, ol { margin: 0; }
   text-shadow: 0 0 34px rgba(6, 46, 104, .65), 0 0 12px rgba(6, 46, 104, .5);
 }
 .hero-title .w1, .hero-title .w2 { display: block; }
+/* the theme line under the title */
+.hero-title .w3 {
+  display: block; margin-top: .55em; font-size: .3em; font-weight: 400; line-height: 1.15; letter-spacing: -.01em; text-wrap: balance;
+  text-shadow: 0 0 16px rgba(6, 46, 104, .95), 0 0 6px rgba(6, 46, 104, .85);
+}
 .hero-sub {
   margin: 30px 0 0;
   font: 500 13px/1.4 var(--mono); letter-spacing: .24em; text-transform: uppercase; color: #fff;
@@ -303,6 +308,7 @@ ul, ol { margin: 0; }
   .hero { height: clamp(540px, calc(100svh - var(--header-h)), 660px); }
   .hero-stage { padding-top: 0; }
   .hero-title { font-size: clamp(3.1rem, 15vw, 5rem); }
+  .hero-title .w3 { margin-top: .7em; font-size: .36em; max-width: 13em; margin-inline: auto; }
   .hero-sub { margin-top: 22px; font-size: 11px; letter-spacing: .2em; }
   .hero .cloud-a { top: 4%; left: -24px; width: 150px; height: 56px; }
   .hero .cloud-b { top: 11%; right: -30px; width: 120px; height: 46px; }

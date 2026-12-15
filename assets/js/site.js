@@ -13,7 +13,8 @@
   const MARK = '<svg viewBox="0 0 100 100" aria-hidden="true"><use href="../assets/img/yfss-logo.svg#mark"/></svg>';
   const ARROW = '<span class="arr" aria-hidden="true"></span>';
 
-  const page = decodeURIComponent(location.pathname.split("/").pop()) || "index.html";
+  /* this page's file name; hosts that drop ".html" from addresses (Cloudflare Pages) give "schedule", so put it back */
+  const page = (decodeURIComponent(location.pathname.split("/").pop()) || "index").replace(/^([^.]+)$/, "$1.html");
   const current = (href) => (href === page ? ' aria-current="page"' : "");
 
   /* ---- Header ---- */
