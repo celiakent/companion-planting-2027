@@ -1,23 +1,9 @@
-# Three Sisters painting (source, no longer used)
-
-The painted homepage now draws its plants live in dots (`assets/js/garden.js`), so nothing here is used by the site.
-This is the earlier oil-painted video, kept in case you want it back.
-
-- `paint.js` paints one frame of the scene at a given time; `post.js` gives each frame its oil-paint finish.
-- `render.html` previews a frame: open it in Chrome, then run `renderFrame(7.8)` in the console.
-- To re-render the video (macOS): `node render-frames.mjs frames 30 5.5 7.8`, then
-  `swiftc -O encode.swift -o encode` and `./encode frames ../assets/video/three-sisters.mp4 30 2200000 h264`.
-  The first and last frames become `../assets/img/three-sisters-start.jpg` and `three-sisters.jpg`.
-
-To put it back on the page, restore the earlier hero markup in `painted/index.html`, its styles in `style.css`,
-and the playback code at the end of `site.js` (they are in the site's first commit on GitHub).
-
 # Sketch design (source)
 
-Everything in the sketch design's look is generated from these scripts. They need Python 3 with Pillow and fontTools.
+Everything in the site's look is generated from these scripts. They need Python 3 with Pillow and fontTools.
 Run them from the site's root folder.
 
-- `furrow/build-font.py` draws the Furrow font (no longer used; the pages now use the painted design's fonts). Each letter is a few pen strokes (the `G[...]` table) inked with a round
+- `furrow/build-font.py` draws the Furrow font (no longer used; the pages now use the Google Fonts Newsreader and Inter Tight). Each letter is a few pen strokes (the `G[...]` table) inked with a round
   marker, slightly wobbly and tilted, then traced into outlines. It writes `assets/fonts/furrow-bold.*` and
   `furrow-regular.*`. The pen widths (158 for Bold, 76 for Regular) are in the last two lines.
 - `sketches/draw-sketches.py` draws the food sketches into `assets/img/sketch/icons.svg`, plus the wavy `rule.svg`

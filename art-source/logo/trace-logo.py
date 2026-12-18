@@ -7,8 +7,8 @@ the stem and the two leaf stems, drawn by hand, and a true circle for the ring.
 
     python3 art-source/logo/trace-logo.py      # run from the site's root; writes assets/img/yfss-logo.svg
 
-The SVG uses currentColor, so the logo takes the colour of the text around it (navy in the sketch header,
-white in the painted one). Use it with <svg><use href="assets/img/yfss-logo.svg#mark"/></svg>.
+The SVG uses currentColor, so the logo takes the colour of the text around it (navy in the header).
+Use it with <svg><use href="assets/img/yfss-logo.svg#mark"/></svg>.
 """
 import math, os
 from PIL import Image, ImageFilter

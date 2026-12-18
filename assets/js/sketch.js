@@ -1,7 +1,7 @@
-/* The sketch design: header, footer, registration and email links, and the design switch.
+/* The site's header, footer, registration and email links, the homepage animation and the paper effect.
    Settings (registration link, contact email) live in assets/js/settings.js. */
 (function () {
-  const SITE = window.SITE || { registerUrl: "", contactEmail: "", showDesignSwitch: false };
+  const SITE = window.SITE || { registerUrl: "", contactEmail: "" };
   const SPRITE = "assets/img/sketch/icons.svg";
   const icon = (id) => `<svg class="ico" aria-hidden="true" focusable="false"><use href="${SPRITE}#${id}"/></svg>`;
   const rule = `<svg class="rule" aria-hidden="true" focusable="false"><use href="${SPRITE}#rule"/></svg>`;
@@ -161,15 +161,4 @@
   }
   document.addEventListener("DOMContentLoaded", startScene);
 
-  /* ---- Design switch: the same page in the other design ---- */
-  if (SITE.showDesignSwitch) {
-    const sw = document.createElement("nav");
-    sw.className = "design-switch";
-    sw.setAttribute("aria-label", "Design options");
-    sw.innerHTML = `<span class="ds-label">Design</span><a class="ds-opt" href="painted/${page}">Painted</a>` +
-      `<span class="ds-opt" aria-current="true">Sketch</span>`;
-    // carry the current #section across, even after in-page jumps
-    sw.querySelector("a").addEventListener("click", (e) => { e.currentTarget.href = `painted/${page}${location.hash}`; });
-    document.body.appendChild(sw);
-  }
 })();

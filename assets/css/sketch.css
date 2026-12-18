@@ -1,7 +1,7 @@
 /* =====================================================================
-   Companion Planting — the sketch design
+   Companion Planting — the site's styles (the sketch design)
    Two tones: cream paper and one ink colour (--ink below). Other colours come only from the field picture and the plants in the animation.
-   Type: the painted design's fonts (Google Fonts). Titles are Newsreader, a serif, all upright; menus, buttons and all other text are Inter Tight, in sentence case. Sketches are in assets/img/sketch.
+   Type: Google Fonts. Titles are Newsreader, a serif, all upright; menus, buttons and all other text are Inter Tight, in sentence case. Sketches are in assets/img/sketch.
    The earlier hand-lettered font, Furrow, is still in assets/fonts (see README.md to bring it back).
    ===================================================================== */
 
@@ -115,16 +115,19 @@ p { margin: 0; }
 }
 .hero h1 span { display: block; }
 .hero h1 span + span { padding-left: .5em; }
-/* the theme line under the title, on the same piece of paper */
-.hero h1 .sub { margin-top: .55em; padding-left: .04em; max-width: 16em; font-size: .32em; line-height: 1.15; letter-spacing: -.01em; text-wrap: balance; }
 .hero .tag {
-  margin: 0 0 0 3%; background: var(--cream); color: var(--ink); padding: .7em 1.2em; border-radius: 999px;
-  font-size: clamp(14px, 1.1vw, 16px); white-space: nowrap; box-shadow: 0 8px 18px rgba(6, 26, 4, .3);
+  margin: 0 0 0 3%; background: var(--cream); color: var(--ink); padding: .5em .85em; border-radius: 28px;
+  font-size: clamp(19px, 1.8vw, 26px); box-shadow: 0 8px 18px rgba(6, 26, 4, .3); white-space: nowrap;
 }
+/* the theme line: a second label like the tag, tucked under the title and nudged right */
+.hero .tag.sub { margin: -12px 0 0 14%; }
+/* smaller laptops: the words' column is narrow, so the one-line labels shrink a little to stay clear of the scene */
+@media (min-width: 901px) and (max-width: 1199px) { .hero .tag { font-size: 1.6vw; } .hero .tag.sub { margin-left: 7%; } }
 /* small labels: the same font and sentence case as the rest of the text, just smaller and a little heavier */
-.hero .tag, .band .note, .tiles p, .list .kicker, .list .small, .people p, .sk-footer .fine, .design-switch .ds-label {
+.hero .tag, .band .note, .tiles p, .list .kicker, .list .small, .people p, .sk-footer .fine {
   font-family: var(--body); font-weight: 500; line-height: 1.35;
 }
+.hero .tag { font-weight: 400; line-height: 1.2; letter-spacing: -.005em; }
 /* Paper on the field: with JavaScript on, each piece is cream paper cut out around its words, with slightly torn
    edges (the filters are made in sketch.js). Without it they stay plain cream labels. */
 .paper .hero h1, .paper .hero .tag, .paper .band .note, .paper .pill-cream, .paper .pill-cream.is-disabled {
@@ -154,6 +157,7 @@ p { margin: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .hero .tag { animation: stick-tag .8s var(--ease) .05s both; }
   .hero h1 { animation: stick .9s var(--ease) .25s both; }
+  .hero .tag.sub { animation-delay: .7s; }
   .scene .replay:not([hidden]) { animation: stick-tag .5s var(--ease) both; }
   @keyframes stick { from { opacity: 0; transform: translateY(18px) scale(1.04); } to { opacity: 1; transform: none; } }
   @keyframes stick-tag { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -164,11 +168,10 @@ p { margin: 0; }
   .hero-words { justify-items: center; gap: 24px; padding: 0; }
   .hero h1 { font-size: clamp(2.6rem, 12vw, 4.4rem); text-align: center; }
   .hero h1 span + span { padding-left: 0; }
-  .hero h1 .sub { margin-inline: auto; font-size: .36em; }
-  .hero .tag { margin: 0; font-size: 14px; padding: .7em 1.1em; }
+  .hero .tag { margin: 0; font-size: clamp(12px, 4.1vw, 24px); padding: .5em .85em; text-align: center; }
+  .hero .tag.sub { margin-top: -10px; }
 }
 @media (max-width: 380px) {
-  .hero .tag { white-space: normal; text-align: center; }
   .brand { font-size: 19px; gap: 8px; }
   .brand .ico { font-size: 32px; }
   .menu-btn { padding: .7em 1.1em .72em; }
@@ -198,7 +201,7 @@ p { margin: 0; }
 
 /* session tiles */
 .head { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 44px; flex-wrap: wrap; }
-.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 46px 28px; }
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 46px 28px; }
 .tiles a { display: block; text-decoration: none; }
 .tiles .ico { font-size: 104px; margin-bottom: 14px; transition: transform .35s var(--ease); }
 .tiles a:hover .ico { transform: rotate(-6deg) scale(1.06); }
@@ -302,20 +305,6 @@ p { margin: 0; }
 .paper .sk-nav a[aria-current="page"], .paper .sk-nav a:not(.pill):hover, .paper .sk-footer nav a:hover, .paper .tiles a:hover h3, .paper .list h2 a:hover {
   background-size: 100% .4em;
 }
-
-/* ---------- Design switch (set showDesignSwitch in assets/js/settings.js) ---------- */
-.design-switch {
-  position: fixed; left: 14px; bottom: 14px; z-index: 150;
-  display: flex; align-items: center; gap: 2px; padding: 4px;
-  border-radius: 999px; background: var(--ink); color: var(--cream);
-  font: 600 14px/1 var(--body); box-shadow: 0 6px 20px rgba(0, 20, 50, .3);
-}
-.design-switch .ds-label { padding: 0 8px 0 12px; opacity: .8; font-size: 13px; }
-.design-switch .ds-opt { padding: 8px 13px 9px; border-radius: 999px; color: var(--cream); text-decoration: none; }
-.design-switch .ds-opt[aria-current] { background: var(--cream); color: var(--ink); }
-.design-switch a.ds-opt:hover { background: rgba(255, 255, 255, .16); }
-body.nav-open .design-switch { display: none; }
-@media (max-width: 720px) { .design-switch { left: 10px; bottom: 10px; font-size: 13px; } .design-switch .ds-label { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
